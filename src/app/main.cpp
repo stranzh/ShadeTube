@@ -188,6 +188,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (options.crashTest) st::crash::crashForTest();
     st::ui::motion::setReduced(settings.reduceMotion);
     st::ui::setFlatSeek(!settings.seekWave);
+    st::ui::setVolumeStyle(st::ui::volumeStyleFromName(settings.volumeStyle));
     st::app::proxysettings::applySaved();   // the app-wide proxy, before the first request
 
     // Network-bound pool: a few more threads than cores is fine, bounded to keep memory low.

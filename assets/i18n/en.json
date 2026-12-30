@@ -3313,5 +3313,11 @@
   "Ayarlar, kitaplık, indirilen şarkılar ve önbellek de silindi.": "The settings, library, downloaded songs and cache were removed too.",
   "Arama, albümler ve sanatçıların kaynağı": "Where search, albums and artists come from",
   "Spotify girişi artık yok.": "Spotify sign-in is no longer available.",
-  "Beğendiğin şarkıları ve çalma listelerini kitaplığında topla: hepsi bu cihazda kalır.": "Gather your liked songs and playlists in your library: all of it stays on this device."
+  "Beğendiğin şarkıları ve çalma listelerini kitaplığında topla: hepsi bu cihazda kalır.": "Gather your liked songs and playlists in your library: all of it stays on this device.",
+  "Ses denetimi": "Volume control",
+  "Oynatıcı çubuğu ve Şimdi Çalıyor'daki ses ayarının görünümü.": "How the volume control looks in the player bar and Now Playing.",
+  "Düğme": "Knob",
+  "Kaydırıcı": "Slider",
+  "Çubuklar": "Bars",
+  "Mikser": "Fader"
 }

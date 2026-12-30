@@ -266,6 +266,7 @@ int main(int argc, char** argv) {
     if (options.crashTest) st::crash::crashForTest();
     st::ui::motion::setReduced(settings.reduceMotion);
     st::ui::setFlatSeek(!settings.seekWave);
+    st::ui::setVolumeStyle(st::ui::volumeStyleFromName(settings.volumeStyle));
     st::app::proxysettings::applySaved();   // the app-wide proxy, before the first request
 
     auto pool = std::make_unique<st::ThreadPool>(std::clamp(std::thread::hardware_concurrency(), 4u, 8u));

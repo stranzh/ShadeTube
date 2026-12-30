@@ -8,6 +8,7 @@
 
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace st::ui {
@@ -233,6 +234,12 @@ float wavePhase(double ms);
 // switch do (motion::systemAnimations, ui/Micro.h).
 bool flatSeek();
 void setFlatSeek(bool flat);
+// "Ses denetimi" (Settings::volumeStyle): how the volume control in the player bar and Now Playing looks.
+enum class VolumeStyle { Knob, Slider, Bars, Fader };
+VolumeStyle volumeStyle();
+void setVolumeStyle(VolumeStyle style);
+VolumeStyle volumeStyleFromName(std::string_view name);
+std::string_view volumeStyleName(VolumeStyle style);
 // Wave amplitude in DIP for the played part (scaled by the flowing animation, 0..1).
 inline constexpr float kWaveAmp = 3.f;
 // Repaint interval of a flowing wave: the wake-up plus the wait for vsync lands on every second 60 Hz frame (~30 fps).
@@ -301,34 +308,42 @@ private:
 };
 
 // ---------------------------------------------------------------------------------------------------
-// Hi-fi volume knob: 36 ring, 2x12 accent indicator, -135..+135 deg; drag vertically or scroll.
+// Volume control (Settings::volumeStyle): hi-fi rotary knob (36x36), classic slider, ascending VU bars, or studio fader.
 class Knob : public Widget {
 public:
     Knob() { focusable = true; }
     std::function<void(float)> onChange;
     void setValue(float v);
     float value() const { return value_; }
+    float preferredWidth() const;
     void paint(Canvas& c) override;
     bool onMouseDown(const MouseEvent& e) override;
     void onMouseMove(const MouseEvent& e) override;
-    void onMouseUp(const MouseEvent&) override { drag_.to(0, motion::microMs(motion::normal)); }
+    void onMouseUp(const MouseEvent&) override;
     bool onWheel(float dy, float, const MouseEvent&) override;
     void onMouseEnter() override { hover_.to(1, motion::microMs(motion::normal)); }
-    void onMouseLeave() override { hover_.to(0, motion::microMs(motion::normal)); }
-    LPCWSTR cursor() const override { return IDC_SIZENS; }
+    void onMouseLeave() override {
+        hoverX_ = -1.f;
+        hover_.to(0, motion::microMs(motion::normal));
+    }
+    LPCWSTR cursor() const override;
     std::wstring tooltip() const override;
     // Keyboard: Up/Right +5 %, Down/Left -5 %, PageUp/PageDown 10 %, Home/End; Enter / Space = press to mute
     // (and back to the previous level), like a hi-fi amplifier knob.
     bool activatable() const override { return true; }
     bool onKeyDown(const KeyEvent& e) override;
     bool onActivate() override;
-    Rect focusRect() const override { return rect().center(36, 36); }
-    FocusShape focusShape() const override { return FocusShape::Circle; }
+    Rect focusRect() const override;
+    FocusShape focusShape() const override;
 
 private:
+    Rect trackRect() const;
+    void setFromX(float x);
     float value_ = 0.7f;
     float unmuted_ = 0.7f;   // level restored by the mute press
     float dragStartValue_ = 0, dragStartY_ = 0;
+    bool muteClick_ = false;
+    float hoverX_ = -1.f;
     Anim angle_{0.7f}, hover_, drag_;   // drag_: held, the ring turns fg.primary
 };
 

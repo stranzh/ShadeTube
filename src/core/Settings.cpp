@@ -62,6 +62,9 @@ void Settings::load() {
     read(j, "grain", grain);
     read(j, "reduceMotion", reduceMotion);
     read(j, "seekWave", seekWave);
+    read(j, "volumeStyle", volumeStyle);
+    if (volumeStyle != "knob" && volumeStyle != "slider" && volumeStyle != "bars" && volumeStyle != "fader")
+        volumeStyle = "knob";
     read(j, "edgeLight", edgeLight);
     read(j, "pageTransitions", pageTransitions);
     read(j, "uiZoom", uiZoom);
@@ -224,6 +227,7 @@ void Settings::save() const {
         {"grain", grain},
         {"reduceMotion", reduceMotion},
         {"seekWave", seekWave},
+        {"volumeStyle", volumeStyle},
         {"edgeLight", edgeLight},
         {"pageTransitions", pageTransitions},
         {"uiZoom", uiZoom},

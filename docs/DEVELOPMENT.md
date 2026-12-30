@@ -1636,6 +1636,11 @@ time of the event.
   the same switch the page transitions follow. A change there is picked up while the app runs (`WM_SETTINGCHANGE`
   `SPI_SETCLIENTAREAANIMATION` / `notify::gtk-enable-animations` → `refreshSystemAnimations()`). uiport_test
   `seekwave` checks the three conditions.
+- **Volume control style** (Ayarlar › Görünüm › "Ses denetimi", `Settings::volumeStyle`, default `"knob"`):
+  `ui::Knob` renders as a rotary knob (`"knob"`, 36×36), classic horizontal slider (`"slider"`), 12 ascending VU bars
+  (`"bars"`), or studio fader with calibration ticks (`"fader"`), with the three horizontal styles (112×36) sharing a
+  left mute/unmute speaker icon. `ui::setVolumeStyle()` applies live via `Window::relayoutAll()` in `PlayerBar` and
+  `NowPlaying`.
 - **Frame budget**: while the wave flows the bar asks for a repaint every `ui::kWaveFrameMs` (25 ms: with the wait for
   vsync every second 60 Hz frame, ~30 fps; each one a full-window frame) only when it can be seen: hidden and minimized
   windows never render (3.3; the mini player alone then renders its own small window) and the full-screen lyrics,

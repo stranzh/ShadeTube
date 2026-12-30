@@ -94,6 +94,7 @@ void runApp() {
     ST_LOG_INFO("app", "ShadeTube starting on Android (density {})", st::android::density());
     st::ui::motion::setReduced(settings.reduceMotion);
     st::ui::setFlatSeek(!settings.seekWave);
+    st::ui::setVolumeStyle(st::ui::volumeStyleFromName(settings.volumeStyle));
     st::app::proxysettings::applySaved();
 
     auto pool = std::make_unique<st::ThreadPool>(std::clamp(std::thread::hardware_concurrency(), 4u, 8u));

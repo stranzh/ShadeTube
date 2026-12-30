@@ -62,6 +62,7 @@ struct Settings {
 #else
     bool seekWave = true;                // "Dalgalı ilerleme çubuğu": the seek bars as a wave (off = a straight line)
 #endif
+    std::string volumeStyle = "knob";    // "Ses denetimi": "knob" | "slider" | "bars" | "fader"
     bool edgeLight = true;               // "Kenar ışığı": a soft accent light round the main window's edge while music plays
     bool pageTransitions = true;         // "Sayfa geçişleri": slide / fade + the flying cover (app/PageTransition)
     int uiZoom = 100;                    // "Arayüz ölçeği" in percent: 80, 90, 100, 110, 125, 150 (app/Display)
