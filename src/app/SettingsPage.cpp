@@ -400,6 +400,30 @@ private:
                        ui::setFlatSeek(!v);
                        if (ctx().window) ctx().window->invalidate();
                    });
+#ifndef __ANDROID__
+            // Volume control style in the player bar and Now Playing (ui::setVolumeStyle).
+            {
+                using ui::VolumeStyle;
+                static constexpr VolumeStyle kStyles[] = {VolumeStyle::Knob, VolumeStyle::Slider, VolumeStyle::Bars,
+                                                          VolumeStyle::Fader};
+                const VolumeStyle current = ui::volumeStyleFromName(s.volumeStyle);
+                int sel = 0;
+                for (int i = 0; i < 4; ++i)
+                    if (kStyles[i] == current) sel = i;
+                auto* row = c->add<SettingRow>(tr(L"Ses denetimi"),
+                                               tr(L"Oynatıcı çubuğu ve Şimdi Çalıyor'daki ses ayarının görünümü."));
+                auto* seg = row->control<Segmented>(
+                    340.f,
+                    std::vector<std::wstring>{tr(L"Düğme"), tr(L"Kaydırıcı"), tr(L"Çubuklar"), tr(L"Mikser")}, sel);
+                seg->onChange = [](int i) {
+                    const VolumeStyle st = kStyles[std::clamp(i, 0, 3)];
+                    Settings::get().volumeStyle = std::string(ui::volumeStyleName(st));
+                    Settings::get().markDirty();
+                    ui::setVolumeStyle(st);
+                    if (auto* w = ctx().window) w->relayoutAll();
+                };
+            }
+#endif
             // A soft accent light round the main window's edge while music plays (app/EdgeLight). Like the wave it
             // never shows with reduce motion or the system's animations off; off, it goes at once (a whole frame).
             toggle(c, tr(L"Kenar ışığı"), tr(L"Müzik çalarken pencerenin kenarında, vurgu renginde yumuşak bir ışık dolaşır."),

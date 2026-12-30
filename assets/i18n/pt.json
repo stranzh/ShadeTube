@@ -3313,5 +3313,11 @@
   "Ayarlar, kitaplık, indirilen şarkılar ve önbellek de silindi.": "As configurações, a biblioteca, as músicas baixadas e o cache também foram removidos.",
   "Arama, albümler ve sanatçıların kaynağı": "Fonte da busca, dos álbuns e dos artistas",
   "Spotify girişi artık yok.": "O login com o Spotify não existe mais.",
-  "Beğendiğin şarkıları ve çalma listelerini kitaplığında topla: hepsi bu cihazda kalır.": "Reúna suas músicas curtidas e playlists na sua biblioteca: tudo fica neste aparelho."
+  "Beğendiğin şarkıları ve çalma listelerini kitaplığında topla: hepsi bu cihazda kalır.": "Reúna suas músicas curtidas e playlists na sua biblioteca: tudo fica neste aparelho.",
+  "Ses denetimi": "Controle de volume",
+  "Oynatıcı çubuğu ve Şimdi Çalıyor'daki ses ayarının görünümü.": "Aparência do controle de volume na barra do player e em Tocando agora.",
+  "Düğme": "Botão",
+  "Kaydırıcı": "Controle deslizante",
+  "Çubuklar": "Barras",
+  "Mikser": "Fader"
 }

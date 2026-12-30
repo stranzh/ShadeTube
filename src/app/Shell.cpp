@@ -1265,7 +1265,12 @@ void PlayerBar::layout() {
 #ifdef __ANDROID__   // the phone's own media volume (the keys, the system slider); no mini player, no casting
     for (Widget* w : std::initializer_list<Widget*>{knob_, mini_, cast_}) w->setVisible(false);
 #else
-    place(knob_, 36, 12);
+    {
+        const float vw = knob_->preferredWidth();
+        rx -= vw;
+        knob_->setRect({rx, cy - 18, vw, 36});
+        rx -= 12;
+    }
 #endif
 #ifndef __ANDROID__
     place(cast_, 32, 6);

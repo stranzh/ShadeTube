@@ -2962,5 +2962,11 @@
   "Ayarlar, kitaplık, indirilen şarkılar ve önbellek de silindi.": "設定、ライブラリ、ダウンロードした曲、キャッシュも削除しました。",
   "Arama, albümler ve sanatçıların kaynağı": "検索・アルバム・アーティストの取得元",
   "Spotify girişi artık yok.": "Spotifyでのログインは廃止されました。",
-  "Beğendiğin şarkıları ve çalma listelerini kitaplığında topla: hepsi bu cihazda kalır.": "お気に入りの曲やプレイリストをライブラリにまとめましょう。すべてこのデバイスに保存されます。"
+  "Beğendiğin şarkıları ve çalma listelerini kitaplığında topla: hepsi bu cihazda kalır.": "お気に入りの曲やプレイリストをライブラリにまとめましょう。すべてこのデバイスに保存されます。",
+  "Ses denetimi": "音量コントロール",
+  "Oynatıcı çubuğu ve Şimdi Çalıyor'daki ses ayarının görünümü.": "プレーヤーバーと再生中画面での音量コントロールの見た目。",
+  "Düğme": "ノブ",
+  "Kaydırıcı": "スライダー",
+  "Çubuklar": "バー",
+  "Mikser": "フェーダー"
 }

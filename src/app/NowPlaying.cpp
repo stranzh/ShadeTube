@@ -843,7 +843,8 @@ void NowPlayingView::layout() {
         seekRow = {ix, y, iw, kSeekH};
         y += kSeekH + kTransGap;
         const float transportW = 4 * transport + playSize + 4 * gapT;
-        const float utilW = 32 + 6 + 32 + 6 + 32 + 6 + 64 + 6 + 32 + 16 + 32 + 6 + 36 + 6 + 32;   // sleep, video, viz, speed, jam | cast, knob, mini
+        const float volW = knob_->preferredWidth();
+        const float utilW = 32 + 6 + 32 + 6 + 32 + 6 + 64 + 6 + 32 + 16 + 32 + 6 + volW + 6 + 32;   // sleep, video, viz, speed, jam | cast, volume, mini
         if (iw >= transportW + 24 + utilW) {   // one row: transport on the left, the utilities on the right
             transRow = {ix, y, transportW, playSize};
             utilRow = {ix + transportW + 24, y + (playSize - kUtilH) * 0.5f, iw - transportW - 24, kUtilH};
@@ -877,7 +878,7 @@ void NowPlayingView::layout() {
         }
         for (auto* b : {shuffle_, prev_, next_, repeat_}) b->setIconSize(wide_ ? 20.f : 18.f);
     }
-    // Utilities: sleep timer, speed, listen together on the left; volume knob and mini player on the right.
+    // Utilities: sleep timer, speed, listen together on the left; volume control and mini player on the right.
     {
         const float cy = utilRow.cy();
         float rx = utilRow.right();
@@ -888,8 +889,9 @@ void NowPlayingView::layout() {
 #else
         mini_->setRect({rx - 32, cy - 16, 32, 32});
         rx -= 32 + 8;
-        knob_->setRect({rx - 36, cy - 18, 36, 36});
-        rx -= 36 + 6;
+        const float volW = knob_->preferredWidth();
+        knob_->setRect({rx - volW, cy - 18, volW, 36});
+        rx -= volW + 6;
         cast_->setRect({rx - 32, cy - 16, 32, 32});
         rx -= 32 + 16;
 #endif

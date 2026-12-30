@@ -835,7 +835,53 @@ void Slider::paint(Canvas& c) {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// Knob
+// Volume control styles (Settings::volumeStyle)
+
+namespace {
+VolumeStyle g_volumeStyle = VolumeStyle::Knob;
+}
+
+VolumeStyle volumeStyle() { return g_volumeStyle; }
+void setVolumeStyle(VolumeStyle style) { g_volumeStyle = style; }
+
+VolumeStyle volumeStyleFromName(std::string_view name) {
+    if (name == "slider") return VolumeStyle::Slider;
+    if (name == "bars") return VolumeStyle::Bars;
+    if (name == "fader") return VolumeStyle::Fader;
+    return VolumeStyle::Knob;
+}
+
+std::string_view volumeStyleName(VolumeStyle style) {
+    switch (style) {
+    case VolumeStyle::Slider: return "slider";
+    case VolumeStyle::Bars: return "bars";
+    case VolumeStyle::Fader: return "fader";
+    case VolumeStyle::Knob: break;
+    }
+    return "knob";
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Knob (or horizontal Slider / Bars / Fader depending on volumeStyle())
+
+float Knob::preferredWidth() const { return g_volumeStyle == VolumeStyle::Knob ? 36.f : 112.f; }
+LPCWSTR Knob::cursor() const { return g_volumeStyle == VolumeStyle::Knob ? IDC_SIZENS : IDC_HAND; }
+Rect Knob::focusRect() const { return g_volumeStyle == VolumeStyle::Knob ? rect().center(36, 36) : rect().inset(0, 4); }
+FocusShape Knob::focusShape() const { return g_volumeStyle == VolumeStyle::Knob ? FocusShape::Circle : FocusShape::Pill; }
+
+Rect Knob::trackRect() const {
+    const Rect r = rect();
+    return {r.x + 28.f, r.y, std::max(1.f, r.w - 34.f), r.h};
+}
+
+void Knob::setFromX(float x) {
+    const Rect t = trackRect();
+    const float v = std::clamp((x - t.x) / t.w, 0.f, 1.f);
+    value_ = v;
+    angle_.snap(v);
+    if (onChange) onChange(v);
+    invalidate();
+}
 
 void Knob::setValue(float v) {
     v = std::clamp(v, 0.f, 1.f);
@@ -847,6 +893,18 @@ void Knob::setValue(float v) {
 
 bool Knob::onMouseDown(const MouseEvent& e) {
     if (e.button != MouseButton::Left) return false;
+    if (g_volumeStyle != VolumeStyle::Knob) {
+        if (e.pos.x < rect().x + 26.f) {
+            muteClick_ = true;
+            onActivate();
+            return true;
+        }
+        muteClick_ = false;
+        drag_.to(1, motion::microMs(motion::fast));
+        setFromX(e.pos.x);
+        return true;
+    }
+    muteClick_ = false;
     drag_.to(1, motion::microMs(motion::fast));
     dragStartValue_ = value_;
     dragStartY_ = e.windowPos.y;
@@ -854,12 +912,23 @@ bool Knob::onMouseDown(const MouseEvent& e) {
 }
 
 void Knob::onMouseMove(const MouseEvent& e) {
+    hoverX_ = e.pos.x;
+    if (g_volumeStyle != VolumeStyle::Knob) {
+        if (pressed() && !muteClick_) setFromX(e.pos.x);
+        else invalidate();
+        return;
+    }
     if (!pressed()) return;
     const float v = std::clamp(dragStartValue_ + (dragStartY_ - e.windowPos.y) / 150.f, 0.f, 1.f);
     value_ = v;
     angle_.snap(v);
     if (onChange) onChange(v);
     invalidate();
+}
+
+void Knob::onMouseUp(const MouseEvent&) {
+    muteClick_ = false;
+    drag_.to(0, motion::microMs(motion::normal));
 }
 
 bool Knob::onWheel(float dy, float, const MouseEvent&) {
@@ -904,18 +973,87 @@ std::wstring Knob::tooltip() const { return i18n::format(tr(L"Ses %{}"), std::lr
 void Knob::paint(Canvas& c) {
     const auto& col = colors();
     const auto& acc = accent();
-    const Rect r = rect().center(36, 36);
-    const Point center{r.cx(), r.cy()};
-    c.strokeCircle(center, 18, Color::lerp(Color::lerp(col.hairControl, col.fgSecondary, hover_), col.fgPrimary, drag_));
-    // Tick marks at min/max (hi-fi cue).
-    const float v = angle_;
-    const float deg = -135.f + 270.f * v;
-    // Level arc just inside the ring.
-    if (v > 0.001f) c.arc(center, 15.5f, -135.f, 270.f * v, acc.tint25, 1.5f);
-    const float rad = (deg - 90.f) * std::numbers::pi_v<float> / 180.f;
-    const Point a{center.x + std::cos(rad) * 3.f, center.y + std::sin(rad) * 3.f};
-    const Point b{center.x + std::cos(rad) * 13.f, center.y + std::sin(rad) * 13.f};
-    c.line(a, b, value_ <= 0.001f ? col.fgTertiary : acc.base, 2.f);
+    const VolumeStyle style = g_volumeStyle;
+
+    if (style == VolumeStyle::Knob) {
+        const Rect r = rect().center(36, 36);
+        const Point center{r.cx(), r.cy()};
+        c.strokeCircle(center, 18, Color::lerp(Color::lerp(col.hairControl, col.fgSecondary, hover_), col.fgPrimary, drag_));
+        // Tick marks at min/max (hi-fi cue).
+        const float v = angle_;
+        const float deg = -135.f + 270.f * v;
+        // Level arc just inside the ring.
+        if (v > 0.001f) c.arc(center, 15.5f, -135.f, 270.f * v, acc.tint25, 1.5f);
+        const float rad = (deg - 90.f) * std::numbers::pi_v<float> / 180.f;
+        const Point a{center.x + std::cos(rad) * 3.f, center.y + std::sin(rad) * 3.f};
+        const Point b{center.x + std::cos(rad) * 13.f, center.y + std::sin(rad) * 13.f};
+        c.line(a, b, value_ <= 0.001f ? col.fgTertiary : acc.base, 2.f);
+        return;
+    }
+
+    const Rect r = rect();
+    const float v = std::clamp(value_, 0.f, 1.f);
+    const float d = drag_.value();
+    const float h = std::max({hover_.value(), d, keyboardFocused() ? 1.f : 0.f});
+    const float cy = r.cy();
+
+    // Shared speaker mute/unmute icon on the left.
+    const bool muteHover = hoverX_ >= r.x && hoverX_ < r.x + 26.f;
+    const char* icon = v <= 0.001f ? "volume-0" : v < 0.34f ? "volume-1" : v < 0.67f ? "volume-2" : "volume-3";
+    const Color iconColor = v <= 0.001f ? Color::lerp(col.fgTertiary, col.fgPrimary, muteHover ? 1.f : 0.f)
+                                        : Color::lerp(col.fgSecondary, col.fgPrimary, muteHover ? 1.f : h * 0.6f);
+    c.icon(icon, Rect{r.x, cy - 12.f, 24.f, 24.f}.center(16.f, 16.f), iconColor);
+
+    const Rect t = trackRect();
+    if (style == VolumeStyle::Slider) {
+        const float trackH = 3.f + 1.5f * h;
+        const Rect track{t.x, cy - trackH * 0.5f, t.w, trackH};
+        c.fillPill(track, Color::lerp(col.hairDefault, col.hairStrong, h * 0.5f));
+        if (v > 0.001f) c.fillPill({t.x, track.y, std::max(trackH, t.w * v), trackH}, acc.base);
+        const float thumbX = t.x + t.w * v;
+        const float rad = (4.5f + 1.5f * h) * (1.f + 0.12f * d);
+        if (d > 0.01f) c.fillCircle({thumbX, cy}, rad + 4.f, acc.tint12.mulAlpha(d));
+        c.fillCircle({thumbX, cy}, rad, v <= 0.001f ? col.fgTertiary : acc.base);
+    } else if (style == VolumeStyle::Bars) {
+        constexpr int kBars = 12;
+        constexpr float kGap = 2.5f;
+        const float bw = std::max(2.f, (t.w - kGap * (kBars - 1)) / kBars);
+        const float baseY = cy + 9.f;
+        const float level = v * kBars;
+        const Color inactive = Color::lerp(col.hairControl, col.hairStrong, h * 0.5f);
+        for (int i = 0; i < kBars; ++i) {
+            const float bh = 4.f + 14.f * (static_cast<float>(i) / (kBars - 1));
+            const float bx = t.x + i * (bw + kGap);
+            const Rect br{bx, baseY - bh, bw, bh};
+            const float fill = std::clamp(level - static_cast<float>(i), 0.f, 1.f);
+            if (fill >= 0.99f) {
+                c.fillPill(br, acc.base);
+            } else if (fill <= 0.01f) {
+                c.fillPill(br, inactive);
+            } else {
+                c.fillPill(br, inactive);
+                c.fillPill(br, acc.base.mulAlpha(fill));
+            }
+        }
+    } else {   // VolumeStyle::Fader
+        // Calibration ticks above and below the recessed slot (0 / 25 / 50 / 75 / 100 %).
+        const Color tickColor = Color::lerp(col.hairDefault, col.hairStrong, h * 0.5f);
+        for (int i = 0; i <= 4; ++i) {
+            const float tx = std::round(t.x + t.w * (static_cast<float>(i) / 4.f)) + 0.5f;
+            const bool major = (i == 0 || i == 2 || i == 4);
+            const float th = major ? 3.5f : 2.5f;
+            c.line({tx, cy - 6.f - th}, {tx, cy - 6.f}, tickColor, 1.f, false);
+            c.line({tx, cy + 6.f}, {tx, cy + 6.f + th}, tickColor, 1.f, false);
+        }
+        const Rect slot{t.x, cy - 2.f, t.w, 4.f};
+        c.fillPill(slot, col.hairDefault);
+        if (v > 0.001f) c.fillPill({t.x, slot.y, std::max(4.f, t.w * v), 4.f}, acc.base);
+        const float cx = t.x + t.w * v;
+        const Rect cap{cx - 5.f, cy - 9.f, 10.f, 18.f};
+        c.fillRounded(cap, 2.5f, col.bgElevated);
+        c.strokeRounded(cap.inset(0.5f), 2.f, Color::lerp(Color::lerp(col.hairStrong, col.fgSecondary, h), col.fgPrimary, d));
+        c.line({cx, cy - 5.f}, {cx, cy + 5.f}, v <= 0.001f ? col.fgTertiary : acc.base, 1.5f);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------
