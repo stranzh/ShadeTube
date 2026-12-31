@@ -210,6 +210,7 @@ int Library::updateTrackInfo(const Track& t) {
 }
 
 const std::vector<Track>& Library::liked() const {
+    if (likedSource_ == "spotify") return spotifyLiked_;
     if (likedSource_ == "ytmusic") return ytmLiked_;
     if (likedSource_ == "both") return mergedLiked_;
     return liked_;
@@ -218,21 +219,37 @@ const std::vector<Track>& Library::liked() const {
 void Library::rebuildMergedLiked() {
     mergedLiked_.clear();
     if (likedSource_ != "both") return;
-    std::unordered_set<std::string> seenIds, seenVideos;
-    mergedLiked_.reserve(liked_.size() + ytmLiked_.size());
+    std::unordered_set<std::string> seenIds, seenVideos, seenNames;
+    mergedLiked_.reserve(liked_.size() + spotifyLiked_.size() + ytmLiked_.size());
     auto push = [&](const Track& t) {
         if (t.id.empty() || !seenIds.insert(t.id).second) return;
         if (!t.videoId.empty() && !seenVideos.insert(t.videoId).second) return;
+        const std::string artist0 = t.artists.empty() ? std::string{} : t.artists.front().name;
+        const std::wstring keyW = foldForSearch(toWide(t.name)) + L"\x1f" + foldForSearch(toWide(artist0));
+        if (!t.name.empty() && !artist0.empty() && !seenNames.insert(toUtf8(keyW)).second) return;
         mergedLiked_.push_back(t);
     };
     for (const auto& t : liked_) push(t);
+    for (const auto& t : spotifyLiked_) push(t);
     for (const auto& t : ytmLiked_) push(t);
 }
 
 void Library::setLikedSource(const std::string& source) {
-    const std::string next = (source == "ytmusic" || source == "both") ? source : "local";
+    const std::string next = (source == "spotify" || source == "ytmusic" || source == "both") ? source : "local";
     if (likedSource_ == next) return;
     likedSource_ = next;
+    rebuildMergedLiked();
+    notify();
+}
+
+void Library::setSpotifyLiked(std::vector<Track> tracks) {
+    spotifyLiked_.clear();
+    spotifyLikedIds_.clear();
+    spotifyLiked_.reserve(tracks.size());
+    for (auto& t : tracks) {
+        if (t.id.empty() || !spotifyLikedIds_.insert(t.id).second) continue;
+        spotifyLiked_.push_back(std::move(t));
+    }
     rebuildMergedLiked();
     notify();
 }
@@ -250,8 +267,10 @@ void Library::setYtmLiked(std::vector<Track> tracks) {
 }
 
 bool Library::isLiked(const std::string& trackId) const {
+    if (likedSource_ == "spotify") return spotifyLikedIds_.contains(trackId);
     if (likedSource_ == "ytmusic") return ytmLikedIds_.contains(trackId);
-    if (likedSource_ == "both") return likedIds_.contains(trackId) || ytmLikedIds_.contains(trackId);
+    if (likedSource_ == "both")
+        return likedIds_.contains(trackId) || spotifyLikedIds_.contains(trackId) || ytmLikedIds_.contains(trackId);
     return likedIds_.contains(trackId);
 }
 
@@ -262,9 +281,15 @@ bool Library::canLike(const std::string& trackId) const {
 
 void Library::setLiked(const Track& t, bool liked) {
     if (t.id.empty() || catalog::isPodcastId(t.id)) return;
-    if (!liked && !likedIds_.contains(t.id) && ytmLikedIds_.contains(t.id) && likedSource_ != "local") {
-        toast(tr(L"YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile."));
-        return;
+    if (!liked && !likedIds_.contains(t.id) && likedSource_ != "local") {
+        if ((likedSource_ == "ytmusic" || likedSource_ == "both") && ytmLikedIds_.contains(t.id)) {
+            toast(tr(L"YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile."));
+            return;
+        }
+        if ((likedSource_ == "spotify" || likedSource_ == "both") && spotifyLikedIds_.contains(t.id)) {
+            toast(tr(L"Spotify beğenileri salt okunurdur. Değişiklikleri görmek için yenile."));
+            return;
+        }
     }
     if (likedIds_.contains(t.id) == liked) return;
     if (liked) {

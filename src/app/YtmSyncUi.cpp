@@ -10,6 +10,7 @@
 #include "app/InternetRadio.h"
 #include "app/PrivateSession.h"
 #include "app/SettingsWidgets.h"
+#include "app/SpotifyApi.h"
 #include "app/YtmHistory.h"
 #include "app/YtmSync.h"
 #include "catalog/TrackKind.h"
@@ -519,9 +520,10 @@ namespace {
 std::filesystem::path ytmLikedFile() { return paths::appData() / L"ytm-liked.json"; }
 
 std::wstring likedSourceLabel(const std::string& src) {
+    if (src == "spotify") return L"Spotify";
     if (src == "ytmusic") return L"YouTube Music";
-    if (src == "both") return tr(L"İkisi");
-    return tr(L"Spotify / Yerel");
+    if (src == "both") return tr(L"Tümü");
+    return tr(L"Yerel");
 }
 
 void loadYtmLikedCache() {
@@ -708,15 +710,22 @@ void refreshYtmLiked(bool manual) {
 }
 
 void setLikedSource(const std::string& source) {
-    const std::string norm = (source == "ytmusic" || source == "both") ? source : "local";
+    const std::string norm = (source == "spotify" || source == "ytmusic" || source == "both") ? source : "local";
     Settings::get().likedSource = norm;
     Settings::get().markDirty();
     ctx().library.setLikedSource(norm);
-    if (norm != "local") {
+    if (norm == "ytmusic" || norm == "both") {
         if (auto* h = ctx().ytmHistory; h && !h->sessionCookies().empty()) {
             const bool stale = g().ytmLikedUpdatedAt == 0 || (nowUnix() - g().ytmLikedUpdatedAt > kYtmLikedTtl);
             const bool differentAccount = !g().ytmLikedAccount.empty() && g().ytmLikedAccount != h->accountKey();
             if (ctx().library.ytmLiked().empty() || stale || differentAccount) refreshYtmLiked(false);
+        }
+    }
+    if (norm == "spotify" || norm == "both") {
+        constexpr int64_t kSpotifyLikedTtl = 30 * 60;
+        if (spotify_api::connected() && !spotify_api::needsSignIn()) {
+            const bool stale = spotify_api::updatedAt() == 0 || (nowUnix() - spotify_api::updatedAt() >= kSpotifyLikedTtl);
+            if (ctx().library.spotifyLiked().empty() || stale) spotify_api::refreshLiked(false);
         }
     }
     if (g().ytmLikedUiChanged) g().ytmLikedUiChanged();
@@ -732,17 +741,20 @@ void buildYtmSyncRows(ui::Column* c, const std::function<void()>& rebuild) {
     g().ytmLikedUiChanged = rebuild;
     settingsSubheading(c, tr(L"Beğenilen Şarkılar kaynağı"));
     {
-        static constexpr const char* kSources[] = {"local", "ytmusic", "both"};
+        static constexpr const char* kSources[] = {"local", "spotify", "ytmusic", "both"};
         const std::string& cur = ctx().library.likedSource();
-        const int sel = cur == "ytmusic" ? 1 : cur == "both" ? 2 : 0;
+        const int sel = cur == "spotify" ? 1 : cur == "ytmusic" ? 2 : cur == "both" ? 3 : 0;
         auto* srcRow = c->add<SettingRow>(
             tr(L"Beğenilen Şarkılar kaynağı"),
             tr(L"Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. "
-               L"YouTube Music beğenileri salt okunur olarak önbelleğe alınır."));
+               L"Spotify ve YouTube Music beğenileri salt okunur olarak önbelleğe alınır."));
         auto* seg = srcRow->control<Segmented>(
-            320.f, std::vector<std::wstring>{likedSourceLabel("local"), likedSourceLabel("ytmusic"), likedSourceLabel("both")}, sel);
+            380.f,
+            std::vector<std::wstring>{likedSourceLabel("local"), likedSourceLabel("spotify"),
+                                      likedSourceLabel("ytmusic"), likedSourceLabel("both")},
+            sel);
         seg->onChange = [rebuild](int i) {
-            setLikedSource(kSources[std::clamp(i, 0, 2)]);
+            setLikedSource(kSources[std::clamp(i, 0, 3)]);
             if (rebuild) rebuild();
         };
     }
@@ -821,7 +833,8 @@ void initYtmSync() {
         if (auto* e = engine()) e->shutdown();
     });
     if (s.active()) s.syncSoon(demo() ? 2000 : kStartDelayMs);
-    if (Settings::get().likedSource != "local" && ctx().ytmHistory && !ctx().ytmHistory->sessionCookies().empty()) {
+    if ((Settings::get().likedSource == "ytmusic" || Settings::get().likedSource == "both") && ctx().ytmHistory &&
+        !ctx().ytmHistory->sessionCookies().empty()) {
         const bool stale = st.ytmLikedUpdatedAt == 0 || (nowUnix() - st.ytmLikedUpdatedAt > kYtmLikedTtl);
         const bool differentAccount = !st.ytmLikedAccount.empty() && st.ytmLikedAccount != ctx().ytmHistory->accountKey();
         if (ctx().library.ytmLiked().empty() || stale || differentAccount)
