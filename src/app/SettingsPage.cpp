@@ -889,6 +889,7 @@ private:
 
         buildYtmHistoryRows(c, rebuilder());   // the YouTube Music history (app/YtmHistoryUi.cpp)
         buildYtmSyncRows(c, rebuilder());      // its sync of likes and playlists (app/YtmSyncUi.cpp)
+        buildSpotifyApiRows(c, rebuilder());   // official Spotify Web API read-only likes (app/SpotifyApi.cpp)
 
 #ifndef __ANDROID__   // Discord Rich Presence talks to the desktop client over its local IPC socket
         settingsSubheading(c, L"Discord");

@@ -15,6 +15,7 @@
 #include "app/SmartReorder.h"
 #include "app/SmartShuffle.h"
 #include "app/Source.h"
+#include "app/SpotifyApi.h"
 #include "app/YtmHistory.h"
 #include "core/I18n.h"
 #include "core/Settings.h"
@@ -437,9 +438,10 @@ private:
     }
 
     static std::wstring likedSourceName(const std::string& src) {
+        if (src == "spotify") return L"Spotify";
         if (src == "ytmusic") return L"YouTube Music";
-        if (src == "both") return tr(L"İkisi");
-        return tr(L"Spotify / Yerel");
+        if (src == "both") return tr(L"Tümü");
+        return tr(L"Yerel");
     }
 
     Meta localMeta() const {
@@ -447,12 +449,15 @@ private:
         auto& lib = ctx().library;
         if (kind_ == Kind::Liked) {
             const std::string& src = lib.likedSource();
-            if (src == "ytmusic") {
+            if (src == "spotify") {
+                m.label = tr(L"ÇALMA LİSTESİ · SPOTIFY");
+                m.owner = L"Spotify";
+            } else if (src == "ytmusic") {
                 m.label = tr(L"ÇALMA LİSTESİ · YOUTUBE MUSIC");
                 m.owner = L"YouTube Music";
             } else if (src == "both") {
-                m.label = tr(L"ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC");
-                m.owner = tr(L"İkisi");
+                m.label = tr(L"ÇALMA LİSTESİ · TÜM KAYNAKLAR");
+                m.owner = tr(L"Tümü");
             } else {
                 m.label = tr(L"ÇALMA LİSTESİ · BU BİLGİSAYARDA");
                 m.owner = tr(L"Sen");
@@ -481,6 +486,20 @@ private:
     // An empty list: what fills it, and one way to start (Search or Settings).
     void addEmptyState() {
         const bool liked = kind_ == Kind::Liked;
+        if (liked && ctx().library.likedSource() == "spotify") {
+            const bool linked = spotify_api::connected() && !spotify_api::needsSignIn();
+            empty_ = emptyState(col_, "heart", tr(L"Spotify beğenileri boş"),
+                                linked ? tr(L"Spotify beğenilerini görmek için yenile.")
+                                       : tr(L"Okumak için Ayarlar'dan Spotify hesabını bağla."),
+                                linked ? tr(L"Yenile") : tr(L"Ayarları aç"),
+                                [linked] {
+                                    if (linked) spotify_api::refreshLiked(true);
+                                    else ctx().router->navigate({RouteKind::Settings});
+                                },
+                                linked ? "refresh" : "settings");
+            if (header_) header_->setListEmpty(true);
+            return;
+        }
         if (liked && ctx().library.likedSource() == "ytmusic") {
             const bool signedIn = ctx().ytmHistory && !ctx().ytmHistory->sessionCookies().empty();
             empty_ = emptyState(col_, "heart", tr(L"YouTube Music beğenileri boş"),
@@ -688,12 +707,13 @@ private:
                 const Rect br = header_->sourceBtn_->toWindow(header_->sourceBtn_->rect());
                 const std::string cur = ctx().library.likedSource();
                 std::vector<ui::MenuItem> items;
-                for (const char* src : {"local", "ytmusic", "both"}) {
+                for (const char* src : {"local", "spotify", "ytmusic", "both"}) {
                     ui::MenuItem it{likedSourceName(src), "", L"", [s = std::string(src)] { setLikedSource(s); }};
                     it.checked = (cur == src);
                     items.push_back(std::move(it));
                 }
                 items.push_back(ui::MenuItem::sep());
+                items.push_back({tr(L"Spotify beğenilerini yenile"), "refresh", L"", [] { spotify_api::refreshLiked(true); }});
                 items.push_back({tr(L"YouTube Music beğenilerini yenile"), "refresh", L"", [] { refreshYtmLiked(true); }});
                 ui::Menu::open(ctx().window, {br.x, br.bottom() + 6}, std::move(items));
             };

@@ -48,12 +48,14 @@ public:
     void load();
     void saveIfDirty(bool now = false);
 
-    // Liked songs (newest first), filtered/merged according to likedSource() ("local" | "ytmusic" | "both").
+    // Liked songs (newest first), filtered/merged according to likedSource() ("local" | "spotify" | "ytmusic" | "both").
     const std::vector<catalog::Track>& liked() const;
     const std::vector<catalog::Track>& localLiked() const { return liked_; }
+    const std::vector<catalog::Track>& spotifyLiked() const { return spotifyLiked_; }
     const std::vector<catalog::Track>& ytmLiked() const { return ytmLiked_; }
     const std::string& likedSource() const { return likedSource_; }
     void setLikedSource(const std::string& source);
+    void setSpotifyLiked(std::vector<catalog::Track> tracks);
     void setYtmLiked(std::vector<catalog::Track> tracks);
     bool isLiked(const std::string& trackId) const;
     // Every song but a radio station or a podcast episode can be hearted.
@@ -118,10 +120,12 @@ private:
 
     std::vector<catalog::Track> liked_;
     std::unordered_set<std::string> likedIds_;
+    std::vector<catalog::Track> spotifyLiked_;
+    std::unordered_set<std::string> spotifyLikedIds_;
     std::vector<catalog::Track> ytmLiked_;
     std::unordered_set<std::string> ytmLikedIds_;
     std::vector<catalog::Track> mergedLiked_;
-    std::string likedSource_ = "local";   // "local" | "ytmusic" | "both"
+    std::string likedSource_ = "local";   // "local" | "spotify" | "ytmusic" | "both"
     std::vector<catalog::Album> albums_;
     std::vector<catalog::Artist> artists_;
     std::vector<catalog::Playlist> playlists_;
@@ -219,6 +223,7 @@ void initStations();           // app/Stations.cpp       (Radyo oluştur: saved 
 void initContentFilters();     // app/ContentFilterUi.cpp (İçerik filtreleri: AI music, explicit songs; genres)
 void initHeadphoneEq();        // app/HeadphoneEqSettings.cpp (Kulaklık düzeltmesi: per-device AutoEq profiles)
 void initYtmSync();            // app/YtmSyncUi.cpp      (YouTube Music senkronu: likes and playlists to the account)
+void initSpotifyApi();         // app/SpotifyApi.cpp     (official Spotify Web API read-only Liked Songs sync)
 void initTaste();              // app/Taste.cpp          (Öğrenen öneriler: the taste model learns from how the user listens)
 inline void initFeatures() {
     initListenStats();
@@ -254,6 +259,7 @@ inline void initFeatures() {
     initContentFilters();
     initHeadphoneEq();
     initYtmSync();
+    initSpotifyApi();
     initTaste();   // after initListenStats / initPlaybackFeatures: its hooks read their state
 }
 
