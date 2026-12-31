@@ -1,0 +1,145 @@
+# Weekly sync from upstream shadesofdeath/ShadeTube (main).
+# Opens/updates a PR from sync/upstream-main -> main when upstream has new commits.
+# Preserves this fork's .github/workflows/ untouched so non-Windows workflows stay removed
+# and GITHUB_TOKEN is never rejected for modifying workflow files.
+# On merge conflicts outside .github/workflows/, opens (or updates) an issue listing the conflicting files.
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"   # Weekly, Mondays at 09:00 UTC (11:00 EET / 12:00 EEST)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Check upstream and open sync PR
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check and sync with shadesofdeath/ShadeTube
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/shadesofdeath/ShadeTube.git 2>$null
+          git fetch --no-tags upstream main
+
+          $behind = [int](git rev-list --count origin/main..upstream/main)
+          Write-Host "Commits on upstream/main not in origin/main: $behind"
+          if ($behind -eq 0) {
+            'Already up to date with `shadesofdeath/ShadeTube:main`.' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            exit 0
+          }
+
+          $newCommits = (git log --oneline -n 30 origin/main..upstream/main) -join "`n"
+          if ($behind -gt 30) { $newCommits += "`n... ($($behind - 30) more)" }
+
+          $syncBranch = 'sync/upstream-main'
+          git checkout -B $syncBranch origin/main
+
+          $ErrorActionPreference = 'Continue'
+          git merge --no-commit --no-ff upstream/main | Out-Host
+          # Keep this fork's own workflows exclusively (never restore deleted non-Windows workflows or trip GITHUB_TOKEN workflow restriction).
+          git rm -rf --ignore-unmatch .github/workflows | Out-Null
+          git checkout origin/main -- .github/workflows | Out-Null
+          git add -A .github/workflows | Out-Null
+          $conflicts = @(git diff --name-only --diff-filter=U)
+          $ErrorActionPreference = 'Stop'
+
+          if ($conflicts.Count -gt 0) {
+            Write-Warning 'Merge conflicts detected:'
+            $conflicts | ForEach-Object { Write-Warning "  $_" }
+            git merge --abort
+
+            $issueTitle = 'Upstream sync conflict with shadesofdeath/ShadeTube'
+            $conflictLines = $conflicts | ForEach-Object { '- `' + $_ + '`' }
+            $bodyLines = @(
+              "Automatic weekly sync found **$behind** new commit(s) on ``shadesofdeath/ShadeTube:main``, but merging them into ``main`` hit conflicts outside ``.github/workflows/``.",
+              '',
+              '### Conflicting files'
+            ) + $conflictLines + @(
+              '',
+              '### Incoming upstream commits',
+              '```text',
+              $newCommits,
+              '```',
+              '',
+              '### How to resolve locally',
+              '```bash',
+              'git fetch origin main',
+              'git remote add upstream https://github.com/shadesofdeath/ShadeTube.git 2>/dev/null || true',
+              'git fetch --no-tags upstream main',
+              'git checkout -B sync/upstream-main origin/main',
+              'git merge upstream/main',
+              '# Keep this fork workflows, resolve the files above, then commit and push:',
+              'git checkout origin/main -- .github/workflows',
+              'git push -u origin sync/upstream-main',
+              '```'
+            )
+            $body = $bodyLines -join "`n"
+
+            $existingIssue = gh issue list --state open --search "in:title `"$issueTitle`"" --json number --jq '.[0].number'
+            if ($existingIssue) {
+              $body | gh issue comment $existingIssue --body-file -
+              "Conflict detected — updated issue #$existingIssue." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            } else {
+              $url = $body | gh issue create --title $issueTitle --body-file -
+              "Conflict detected — opened issue: $url" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            }
+            exit 0
+          }
+
+          $staged = @(git diff --cached --name-only)
+          if ($staged.Count -eq 0) {
+            git commit --allow-empty -m 'Sync upstream shadesofdeath/ShadeTube main'
+          } else {
+            git commit -m 'Sync upstream shadesofdeath/ShadeTube main'
+          }
+
+          git push --force-with-lease origin $syncBranch
+
+          $prTitle = 'Sync upstream updates from shadesofdeath/ShadeTube'
+          $prLines = @(
+            "Automated weekly sync of **$behind** new commit(s) from ``shadesofdeath/ShadeTube:main``.",
+            '',
+            'This fork''s `.github/workflows/` directory was kept unchanged (Windows-only CI/CD).',
+            '',
+            '### Upstream commits',
+            '```text',
+            $newCommits,
+            '```',
+            '',
+            '### After merging',
+            '- Merging into `main` triggers **Windows Release** to build `ShadeTube.exe`.',
+            '- To publish a GitHub Release for the in-app auto-updater, bump `CMakeLists.txt` version if needed and push a matching `vX.Y.Z` tag.',
+            '- Note: PRs created by `GITHUB_TOKEN` do not auto-start `pull_request` checks — run **Actions -> Windows Release -> Run workflow** if you want a pre-merge build.'
+          )
+          $prBody = $prLines -join "`n"
+
+          $existingPr = gh pr list --head $syncBranch --state open --json number --jq '.[0].number'
+          if ($existingPr) {
+            $prBody | gh pr edit $existingPr --body-file -
+            "Updated existing sync PR #$existingPr." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          } else {
+            $prUrl = $prBody | gh pr create --base main --head $syncBranch --title $prTitle --body-file -
+            "Opened sync PR: $prUrl" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
