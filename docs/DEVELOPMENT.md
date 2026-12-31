@@ -938,7 +938,7 @@ songs named in the title) qualify. A SoundCloud stand-in plays for this time onl
   in use are deleted by a detached helper once the process has exited. The installed copy refreshes its
   `DisplayVersion` / `EstimatedSize` at every start (after an in-app update).
 - **Updater** (`app/Updater`, UI in `AboutSettings.cpp`): at most once a day, ~20 s after startup, it queries
-  `api.github.com/repos/shadesofdeath/ShadeTube/releases/latest`. *Download and install* downloads the asset
+  `api.github.com/repos/stranzh/ShadeTube/releases/latest`. *Download and install* downloads the asset
   (`ShadeTube-<ver>-win64.zip`, else any ShadeTube zip or exe, never the setup: a name with `setup` / `installer`; an
   installed and a portable copy both update from the zip) in ranged chunks, checks its SHA-256 against GitHub's
   asset digest and any `sha256: <hex>` line in the release notes, extracts `ShadeTube.exe` with a built-in ZIP reader,

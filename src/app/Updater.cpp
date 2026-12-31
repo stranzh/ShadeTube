@@ -50,7 +50,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr char kLatestUrl[] = "https://api.github.com/repos/shadesofdeath/ShadeTube/releases/latest";
+constexpr char kLatestUrl[] = "https://api.github.com/repos/stranzh/ShadeTube/releases/latest";
 
 std::string lower(std::string_view s) {
     std::string out(s);
@@ -381,7 +381,7 @@ std::string updateUrl() {
     return url.empty() ? std::string(kLatestUrl) : url;
 }
 
-std::string userAgent() { return "ShadeTube/" + currentVersion() + " (+https://github.com/shadesofdeath/ShadeTube)"; }
+std::string userAgent() { return "ShadeTube/" + currentVersion() + " (+https://github.com/stranzh/ShadeTube)"; }
 
 CheckResult check(std::string_view runningVersion) {
     const std::string url = updateUrl();
