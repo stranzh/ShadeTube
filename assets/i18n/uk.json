@@ -3603,5 +3603,22 @@
   "Düğme": "Регулятор",
   "Kaydırıcı": "Повзунок",
   "Çubuklar": "Смужки",
-  "Mikser": "Фейдер"
+  "Mikser": "Фейдер",
+  "Beğenilen Şarkılar kaynağı": "Джерело вподобаних пісень",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "Оберіть, які вподобання показувати на сторінці «Вподобані пісні», сторінках виконавців і в сердечках. Вподобання YouTube Music кешуються лише для читання.",
+  "Henüz okunmadı.": "Ще не завантажено.",
+  "Okumak için Google hesabınla giriş yap.": "Увійдіть через обліковий запис Google, щоб зчитати їх.",
+  "Okunuyor…": "Зчитування…",
+  "Spotify / Yerel": "Spotify / Локальні",
+  "YouTube Music beğenileri": "Вподобання YouTube Music",
+  "YouTube Music beğenileri boş": "Вподобань YouTube Music немає",
+  "YouTube Music beğenileri güncellendi ({}).": "Вподобання YouTube Music оновлено ({}).",
+  "YouTube Music beğenileri okunamadı.": "Не вдалося зчитати вподобання YouTube Music.",
+  "YouTube Music beğenileri okunuyor…": "Зчитування вподобань YouTube Music…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "Вподобання YouTube Music тут лише для читання. Оновіть, щоб побачити зміни.",
+  "YouTube Music beğenilerini görmek için yenile.": "Оновіть, щоб побачити вподобання YouTube Music.",
+  "YouTube Music beğenilerini yenile": "Оновити вподобання YouTube Music",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} у кеші. Увійдіть через Google, щоб оновити.",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "ПЛЕЙЛІСТ · НА ЦЬОМУ ПК + YOUTUBE MUSIC",
+  "İkisi": "Обидва"
 }

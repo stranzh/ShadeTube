@@ -3319,5 +3319,22 @@
   "Düğme": "Knob",
   "Kaydırıcı": "Slider",
   "Çubuklar": "Bars",
-  "Mikser": "Fader"
+  "Mikser": "Fader",
+  "Beğenilen Şarkılar kaynağı": "Liked Songs source",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "Choose which likes appear on Liked Songs, artist pages, and heart icons. YouTube Music likes are cached read-only.",
+  "Henüz okunmadı.": "Not loaded yet.",
+  "Okumak için Google hesabınla giriş yap.": "Sign in with your Google account to read them.",
+  "Okunuyor…": "Loading…",
+  "Spotify / Yerel": "Spotify / Local",
+  "YouTube Music beğenileri": "YouTube Music likes",
+  "YouTube Music beğenileri boş": "No YouTube Music likes yet",
+  "YouTube Music beğenileri güncellendi ({}).": "YouTube Music likes updated ({}).",
+  "YouTube Music beğenileri okunamadı.": "Couldn't read YouTube Music likes.",
+  "YouTube Music beğenileri okunuyor…": "Reading YouTube Music likes…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "YouTube Music likes are read-only here. Refresh to see changes.",
+  "YouTube Music beğenilerini görmek için yenile.": "Refresh to load your YouTube Music likes.",
+  "YouTube Music beğenilerini yenile": "Refresh YouTube Music likes",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} cached. Sign in with your Google account to refresh.",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "PLAYLIST · ON THIS PC + YOUTUBE MUSIC",
+  "İkisi": "Both"
 }

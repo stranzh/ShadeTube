@@ -3319,5 +3319,22 @@
   "Düğme": "Drehregler",
   "Kaydırıcı": "Schieberegler",
   "Çubuklar": "Balken",
-  "Mikser": "Fader"
+  "Mikser": "Fader",
+  "Beğenilen Şarkılar kaynağı": "Quelle für Lieblingssongs",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "Wähle aus, welche Likes auf der Seite Lieblingssongs, auf Künstlerseiten und bei Herzsymbolen angezeigt werden. YouTube Music-Likes werden schreibgeschützt zwischengespeichert.",
+  "Henüz okunmadı.": "Noch nicht geladen.",
+  "Okumak için Google hesabınla giriş yap.": "Melde dich mit deinem Google-Konto an, um sie zu laden.",
+  "Okunuyor…": "Wird geladen…",
+  "Spotify / Yerel": "Spotify / Lokal",
+  "YouTube Music beğenileri": "YouTube Music-Likes",
+  "YouTube Music beğenileri boş": "Keine YouTube Music-Likes",
+  "YouTube Music beğenileri güncellendi ({}).": "YouTube Music-Likes aktualisiert ({}).",
+  "YouTube Music beğenileri okunamadı.": "YouTube Music-Likes konnten nicht gelesen werden.",
+  "YouTube Music beğenileri okunuyor…": "YouTube Music-Likes werden gelesen…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "YouTube Music-Likes sind hier schreibgeschützt. Zum Aktualisieren neu laden.",
+  "YouTube Music beğenilerini görmek için yenile.": "Aktualisiere, um deine YouTube Music-Likes zu laden.",
+  "YouTube Music beğenilerini yenile": "YouTube Music-Likes aktualisieren",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} im Cache. Melde dich mit deinem Google-Konto an, um zu aktualisieren.",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "PLAYLIST · AUF DIESEM PC + YOUTUBE MUSIC",
+  "İkisi": "Beide"
 }

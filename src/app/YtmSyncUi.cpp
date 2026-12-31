@@ -18,12 +18,16 @@
 #include "core/Env.h"
 #include "core/I18n.h"
 #include "core/Log.h"
+#include "core/Paths.h"
+#include "core/SafeFile.h"
 #include "core/Utf.h"
 #include "ui/Popups.h"
 #include "ui/Window.h"
 #include "youtube/MatchService.h"
+#include "ytmusic/Parse.h"
 
 #include <YoutubeExplode/Common/Cancellation.hpp>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -51,6 +55,8 @@ constexpr int kStartDelayMs = 60'000;           // the first pass after the star
 constexpr int64_t kNoMatchTtl = 24 * 3600;      // a song without a match is searched again after this (this run)
 constexpr int kMaxLookupFailures = 5;           // searches failing in a row: the rest of the pass waits
 
+constexpr int64_t kYtmLikedTtl = 6 * 3600;      // auto-refresh YouTube Music likes when older than this
+
 struct State {
     std::unique_ptr<YtmSync> sync;
     Lifetime life;
@@ -59,6 +65,11 @@ struct State {
     std::unordered_map<std::string, int64_t> noMatch;     // track id -> when the matcher found nothing
     int toastedSongs = -1;                                // the confirmation toast: not again for the same plan
     int64_t toastedAt = 0;
+    // Read-only YouTube Music Liked Music ("VLLM") cache.
+    bool ytmLikedLoading = false;
+    std::string ytmLikedAccount;
+    int64_t ytmLikedUpdatedAt = 0;
+    std::function<void()> ytmLikedUiChanged;              // rebuilds open Settings card when fetch completes
 };
 
 State& g() {
@@ -198,7 +209,7 @@ void collect(YtmSync::CollectDone done, YtmSync::Progress progress) {
         Source s;
         s.liked = true;
         s.key = ytms::kLocalLiked;
-        s.tracks = lib.liked();
+        s.tracks = lib.localLiked();
         sources.push_back(std::move(s));
     }
     for (const auto& [key, name] : st.sync->lists()) {
@@ -245,7 +256,7 @@ uint64_t fingerprint() {
     const std::hash<std::string> hs;
     auto& lib = ctx().library;
     if (e->likedOn())
-        for (const auto& t : lib.liked()) mix(hs(t.id));
+        for (const auto& t : lib.localLiked()) mix(hs(t.id));
     for (const auto& [key, name] : e->lists()) {
         mix(hs(key));
         if (const auto* tracks = lib.playlistTracks(key))
@@ -503,6 +514,214 @@ void openPicker(Button* anchor, const std::function<void()>& rebuild) {
 
 // ---- the app's side ---------------------------------------------------------------------------------------------------
 
+namespace {
+
+std::filesystem::path ytmLikedFile() { return paths::appData() / L"ytm-liked.json"; }
+
+std::wstring likedSourceLabel(const std::string& src) {
+    if (src == "ytmusic") return L"YouTube Music";
+    if (src == "both") return tr(L"İkisi");
+    return tr(L"Spotify / Yerel");
+}
+
+void loadYtmLikedCache() {
+    const auto loaded = safefile::readJson(ytmLikedFile());
+    if (!loaded || !loaded->is_object()) return;
+    const auto& j = *loaded;
+    g().ytmLikedAccount = j.value("account", std::string{});
+    g().ytmLikedUpdatedAt = j.value("updatedAt", int64_t{0});
+    std::vector<catalog::Track> tracks;
+    if (auto it = j.find("tracks"); it != j.end() && it->is_array()) {
+        tracks.reserve(it->size());
+        for (const auto& entry : *it) {
+            auto t = trackFromJson(entry);
+            if (!t.id.empty()) tracks.push_back(std::move(t));
+        }
+    }
+    if (!tracks.empty()) ctx().library.setYtmLiked(std::move(tracks));
+}
+
+void saveYtmLikedCache(std::string account, int64_t updatedAt, std::vector<catalog::Track> tracks) {
+    const uint64_t ticket = safefile::ticket();
+    background(Priority::Low, [account = std::move(account), updatedAt, tracks = std::move(tracks), ticket] {
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto& t : tracks) arr.push_back(toJson(t));
+        nlohmann::json j{
+            {"v", 1},
+            {"account", account},
+            {"updatedAt", updatedAt},
+            {"tracks", std::move(arr)},
+        };
+        safefile::write(ytmLikedFile(), j.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace), {.ticket = ticket});
+    });
+}
+
+struct YtmLikedFetch {
+    bool ok = false;
+    bool refused = false;
+    std::string error;
+    std::string account;
+    std::vector<catalog::Track> tracks;
+    std::vector<std::string> setCookies;
+};
+
+YtmLikedFetch fetchYtmLiked(std::string base, ytmh::Cookies jar, std::string account, int64_t now, const CT& ct) {
+    YtmLikedFetch out;
+    out.account = std::move(account);
+    std::unordered_set<std::string> seen;
+    auto collect = [&](const std::vector<catalog::Track>& batch) {
+        for (const auto& t : batch) {
+            if (!t.id.empty() && seen.insert(t.id).second) out.tracks.push_back(t);
+        }
+    };
+    std::string cont;
+    bool contInUrl = false;
+    for (int page = 0; page < YtmSync::kMaxLikedPages; ++page) {
+        if (ct.isCancellationRequested()) break;
+        http::HttpResponse resp;
+        try {
+            if (page == 0) {
+                resp = ytmh::post(base, "browse", {{"browseId", "VLLM"}}, jar, now, "", ct);
+            } else if (contInUrl) {
+                resp = ytmh::post(base, "browse", nlohmann::json::object(), jar, now, ytms::continuationQuery(cont), ct);
+            } else {
+                resp = ytmh::post(base, "browse", {{"continuation", cont}}, jar, now, "", ct);
+            }
+        } catch (const std::exception& e) {
+            out.error = e.what();
+            ytmh::wipe(jar);
+            return out;
+        }
+        for (auto& v : resp.headerValues("Set-Cookie")) out.setCookies.push_back(std::move(v));
+        if (resp.statusCode == 401) {
+            out.refused = true;
+            out.error = "HTTP 401";
+            ytmh::wipe(jar);
+            return out;
+        }
+        if (!resp.isSuccessStatusCode()) {
+            out.error = "HTTP " + std::to_string(resp.statusCode);
+            ytmh::wipe(jar);
+            return out;
+        }
+        const nlohmann::json body = nlohmann::json::parse(resp.body, nullptr, false);
+        if (body.is_discarded() || !body.is_object()) {
+            out.error = "Invalid JSON";
+            ytmh::wipe(jar);
+            return out;
+        }
+        if (ytmh::loggedOut(body)) {
+            out.refused = true;
+            out.error = "logged out";
+            ytmh::wipe(jar);
+            return out;
+        }
+        const ytm::PlaylistPage p = page == 0 ? ytm::parsePlaylist(body, "LM") : ytm::parsePlaylistContinuation(body);
+        collect(p.tracks);
+        if (p.continuation.empty()) break;
+        cont = p.continuation;
+        contInUrl = p.continuationInUrl;
+        if (page + 1 < YtmSync::kMaxLikedPages) {
+            for (int ms = 0; ms < 250 && !ct.isCancellationRequested(); ms += 25)
+                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        }
+    }
+    ytmh::wipe(jar);
+    out.ok = !ct.isCancellationRequested();
+    return out;
+}
+
+std::wstring ytmLikedStatusText() {
+    auto* h = ctx().ytmHistory;
+    if (g().ytmLikedLoading) return tr(L"YouTube Music beğenileri okunuyor…");
+    const size_t count = ctx().library.ytmLiked().size();
+    if (!h || h->sessionCookies().empty()) {
+        if (count > 0)
+            return i18n::format(tr(L"{} önbellekte. Yenilemek için Google hesabınla giriş yap."),
+                                {i18n::plural(L"{} şarkı", static_cast<long long>(count))});
+        return tr(L"Okumak için Google hesabınla giriş yap.");
+    }
+    if (count == 0 && g().ytmLikedUpdatedAt == 0) return tr(L"Henüz okunmadı.");
+    std::wstring s = i18n::plural(L"{} şarkı", static_cast<long long>(count));
+    if (g().ytmLikedUpdatedAt > 0) s += L" · " + relativeTime(g().ytmLikedUpdatedAt);
+    return s;
+}
+
+} // namespace
+
+bool ytmLikedLoading() { return g().ytmLikedLoading; }
+int64_t ytmLikedUpdatedAt() { return g().ytmLikedUpdatedAt; }
+
+void refreshYtmLiked(bool manual) {
+    if (g().ytmLikedLoading) {
+        if (manual) toast(tr(L"YouTube Music beğenileri okunuyor…"));
+        return;
+    }
+    auto* h = ctx().ytmHistory;
+    if (!h) return;
+    ytmh::Cookies jar = h->sessionCookies();
+    if (jar.empty()) {
+        if (manual) toast(tr(L"Okumak için Google hesabınla giriş yap."));
+        return;
+    }
+    g().ytmLikedLoading = true;
+    if (g().ytmLikedUiChanged) g().ytmLikedUiChanged();
+    const std::string base = ytmh::defaultBase();
+    const std::string account = h->accountKey();
+    const int64_t now = nowUnix();
+    const CT ct = g().cts->token();
+    async(
+        Priority::Low, g().life.ref(),
+        [base, jar = std::move(jar), account, now, ct]() mutable {
+            return fetchYtmLiked(std::move(base), std::move(jar), std::move(account), now, ct);
+        },
+        [manual](Result<YtmLikedFetch> res) {
+            g().ytmLikedLoading = false;
+            if (!res) {
+                ST_LOG_WARN(kTag, "reading YouTube Music likes failed: {}", res.errorMessage());
+                if (manual) toast(tr(L"YouTube Music beğenileri okunamadı."), true);
+                if (g().ytmLikedUiChanged) g().ytmLikedUiChanged();
+                return;
+            }
+            if (auto* h2 = ctx().ytmHistory) h2->sessionAnswered(res->setCookies, res->refused);
+            if (!res->ok) {
+                ST_LOG_WARN(kTag, "reading YouTube Music likes failed: {}", res->error);
+                if (manual)
+                    toast(res->refused ? std::wstring(tr(L"Oturum sona erdi"))
+                                       : std::wstring(tr(L"YouTube Music beğenileri okunamadı.")),
+                          true);
+                if (g().ytmLikedUiChanged) g().ytmLikedUiChanged();
+                return;
+            }
+            const int64_t updated = nowUnix();
+            g().ytmLikedAccount = res->account;
+            g().ytmLikedUpdatedAt = updated;
+            const size_t count = res->tracks.size();
+            saveYtmLikedCache(res->account, updated, res->tracks);
+            ctx().library.setYtmLiked(std::move(res->tracks));
+            ST_LOG_INFO(kTag, "read {} liked song(s) from YouTube Music", count);
+            if (manual)
+                toast(i18n::format(tr(L"YouTube Music beğenileri güncellendi ({})."),
+                                   {i18n::plural(L"{} şarkı", static_cast<long long>(count))}));
+            if (g().ytmLikedUiChanged) g().ytmLikedUiChanged();
+        });
+}
+
+void setLikedSource(const std::string& source) {
+    const std::string norm = (source == "ytmusic" || source == "both") ? source : "local";
+    Settings::get().likedSource = norm;
+    Settings::get().markDirty();
+    ctx().library.setLikedSource(norm);
+    if (norm != "local") {
+        if (auto* h = ctx().ytmHistory; h && !h->sessionCookies().empty()) {
+            const bool stale = g().ytmLikedUpdatedAt == 0 || (nowUnix() - g().ytmLikedUpdatedAt > kYtmLikedTtl);
+            const bool differentAccount = !g().ytmLikedAccount.empty() && g().ytmLikedAccount != h->accountKey();
+            if (ctx().library.ytmLiked().empty() || stale || differentAccount) refreshYtmLiked(false);
+        }
+    }
+    if (g().ytmLikedUiChanged) g().ytmLikedUiChanged();
+}
+
 void ytmSyncMatchChanged(const catalog::Track&) {
     if (auto* e = engine(); e && e->active()) e->syncSoon(kMatchChangedMs);
 }
@@ -510,6 +729,30 @@ void ytmSyncMatchChanged(const catalog::Track&) {
 void buildYtmSyncRows(ui::Column* c, const std::function<void()>& rebuild) {
     auto* e = engine();
     if (!e || !ctx().ytmHistory) return;
+    g().ytmLikedUiChanged = rebuild;
+    settingsSubheading(c, tr(L"Beğenilen Şarkılar kaynağı"));
+    {
+        static constexpr const char* kSources[] = {"local", "ytmusic", "both"};
+        const std::string& cur = ctx().library.likedSource();
+        const int sel = cur == "ytmusic" ? 1 : cur == "both" ? 2 : 0;
+        auto* srcRow = c->add<SettingRow>(
+            tr(L"Beğenilen Şarkılar kaynağı"),
+            tr(L"Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. "
+               L"YouTube Music beğenileri salt okunur olarak önbelleğe alınır."));
+        auto* seg = srcRow->control<Segmented>(
+            320.f, std::vector<std::wstring>{likedSourceLabel("local"), likedSourceLabel("ytmusic"), likedSourceLabel("both")}, sel);
+        seg->onChange = [rebuild](int i) {
+            setLikedSource(kSources[std::clamp(i, 0, 2)]);
+            if (rebuild) rebuild();
+        };
+    }
+    {
+        auto* ytmRow = c->add<SettingRow>(tr(L"YouTube Music beğenileri"), ytmLikedStatusText());
+        auto* btn = ytmRow->control<Button>(130.f, ButtonKind::Secondary,
+                                            g().ytmLikedLoading ? tr(L"Okunuyor…") : tr(L"Yenile"), "refresh");
+        btn->setEnabled(!g().ytmLikedLoading);
+        btn->onClick = [] { refreshYtmLiked(true); };
+    }
     settingsSubheading(c, tr(L"YouTube Music senkronu"));
     settingsToggle(c, tr(L"Beğenilen Şarkılar'ı senkronize et"),
                    tr(L"Beğendiğin şarkılar YouTube Music'te de beğenilir, her biri ShadeTube'un eşleştirdiği video olarak. "
@@ -559,6 +802,8 @@ void initYtmSync() {
         toast(i18n::format(tr(L"YouTube Music senkronu durdu: {}"), {stopReason(why, e ? e->stopDetail() : std::string{})}), true);
     };
     s.load();
+    ctx().library.setLikedSource(Settings::get().likedSource);
+    loadYtmLikedCache();
     st.fingerprint = fingerprint();
     ctx().library.subscribe(st.life.ref(), [] { libraryChanged(); });
     // A private session ended: what waited goes out.
@@ -576,6 +821,14 @@ void initYtmSync() {
         if (auto* e = engine()) e->shutdown();
     });
     if (s.active()) s.syncSoon(demo() ? 2000 : kStartDelayMs);
+    if (Settings::get().likedSource != "local" && ctx().ytmHistory && !ctx().ytmHistory->sessionCookies().empty()) {
+        const bool stale = st.ytmLikedUpdatedAt == 0 || (nowUnix() - st.ytmLikedUpdatedAt > kYtmLikedTtl);
+        const bool differentAccount = !st.ytmLikedAccount.empty() && st.ytmLikedAccount != ctx().ytmHistory->accountKey();
+        if (ctx().library.ytmLiked().empty() || stale || differentAccount)
+            Dispatcher::postDelayed(std::chrono::milliseconds(kStartDelayMs), [ref = st.life.ref()] {
+                if (!ref.expired()) refreshYtmLiked(false);
+            });
+    }
     ST_LOG_INFO(kTag, "{}; {} like(s) and {} list(s) in the ledger, {} request(s) queued", s.active() ? "on" : "off",
                 s.ledger().likes.size(), s.ledger().lists.size(), s.queued());
 }

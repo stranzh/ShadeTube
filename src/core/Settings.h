@@ -94,6 +94,7 @@ struct Settings {
     // Integrations
     bool scrobbleEnabled = true;         // Last.fm / ListenBrainz (credentials live DPAPI-encrypted in scrobble.dat)
     bool ytmHistoryEnabled = false;      // YouTube Music listening history (app/YtmHistory; the session in ytmusic.dat)
+    std::string likedSource = "local";   // Beğenilen Şarkılar source: "local" | "ytmusic" | "both"
     bool discordEnabled = false;         // Discord Rich Presence ("dinliyor")
     std::string discordAppId;            // the user's Discord application id (required by Discord RPC)
     bool sponsorBlockEnabled = true;     // skip non-music / sponsor segments of the matched YouTube video

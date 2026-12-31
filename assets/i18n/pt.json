@@ -3319,5 +3319,22 @@
   "Düğme": "Botão",
   "Kaydırıcı": "Controle deslizante",
   "Çubuklar": "Barras",
-  "Mikser": "Fader"
+  "Mikser": "Fader",
+  "Beğenilen Şarkılar kaynağı": "Origem das músicas curtidas",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "Escolha quais curtidas aparecem em Músicas curtidas, páginas de artistas e ícones de coração. As curtidas do YouTube Music ficam em cache somente leitura.",
+  "Henüz okunmadı.": "Ainda não carregado.",
+  "Okumak için Google hesabınla giriş yap.": "Entre com sua conta do Google para lê-las.",
+  "Okunuyor…": "Lendo…",
+  "Spotify / Yerel": "Spotify / Local",
+  "YouTube Music beğenileri": "Curtidas do YouTube Music",
+  "YouTube Music beğenileri boş": "Nenhuma curtida do YouTube Music",
+  "YouTube Music beğenileri güncellendi ({}).": "Curtidas do YouTube Music atualizadas ({}).",
+  "YouTube Music beğenileri okunamadı.": "Não foi possível ler as curtidas do YouTube Music.",
+  "YouTube Music beğenileri okunuyor…": "Lendo curtidas do YouTube Music…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "As curtidas do YouTube Music são somente leitura aqui. Atualize para ver mudanças.",
+  "YouTube Music beğenilerini görmek için yenile.": "Atualize para carregar suas curtidas do YouTube Music.",
+  "YouTube Music beğenilerini yenile": "Atualizar curtidas do YouTube Music",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} em cache. Entre com sua conta do Google para atualizar.",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "PLAYLIST · NESTE PC + YOUTUBE MUSIC",
+  "İkisi": "Ambos"
 }
