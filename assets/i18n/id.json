@@ -2968,5 +2968,22 @@
   "Düğme": "Kenop",
   "Kaydırıcı": "Slider",
   "Çubuklar": "Batang",
-  "Mikser": "Fader"
+  "Mikser": "Fader",
+  "Beğenilen Şarkılar kaynağı": "Sumber Lagu yang Disukai",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "Pilih suka mana yang tampil di Lagu yang Disukai, halaman artis, dan ikon hati. Suka YouTube Music disimpan dalam cache hanya-baca.",
+  "Henüz okunmadı.": "Belum dimuat.",
+  "Okumak için Google hesabınla giriş yap.": "Masuk dengan akun Google untuk membacanya.",
+  "Okunuyor…": "Membaca…",
+  "Spotify / Yerel": "Spotify / Lokal",
+  "YouTube Music beğenileri": "Suka YouTube Music",
+  "YouTube Music beğenileri boş": "Belum ada suka YouTube Music",
+  "YouTube Music beğenileri güncellendi ({}).": "Suka YouTube Music diperbarui ({}).",
+  "YouTube Music beğenileri okunamadı.": "Tidak dapat membaca suka YouTube Music.",
+  "YouTube Music beğenileri okunuyor…": "Membaca suka YouTube Music…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "Suka YouTube Music bersifat hanya-baca di sini. Segarkan untuk melihat perubahan.",
+  "YouTube Music beğenilerini görmek için yenile.": "Segarkan untuk memuat suka YouTube Music.",
+  "YouTube Music beğenilerini yenile": "Segarkan suka YouTube Music",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} di cache. Masuk dengan akun Google untuk menyegarkan.",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "DAFTAR PUTAR · DI PC INI + YOUTUBE MUSIC",
+  "İkisi": "Keduanya"
 }

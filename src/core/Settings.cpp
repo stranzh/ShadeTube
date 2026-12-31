@@ -93,6 +93,8 @@ void Settings::load() {
     read(j, "lyricsSources", lyricsSources);
     read(j, "scrobbleEnabled", scrobbleEnabled);
     read(j, "ytmHistoryEnabled", ytmHistoryEnabled);
+    read(j, "likedSource", likedSource);
+    if (likedSource != "local" && likedSource != "ytmusic" && likedSource != "both") likedSource = "local";
     read(j, "discordEnabled", discordEnabled);
     read(j, "discordAppId", discordAppId);
     read(j, "sponsorBlockEnabled", sponsorBlockEnabled);
@@ -249,6 +251,7 @@ void Settings::save() const {
         {"lyricsSources", lyricsSources},
         {"scrobbleEnabled", scrobbleEnabled},
         {"ytmHistoryEnabled", ytmHistoryEnabled},
+        {"likedSource", likedSource},
         {"discordEnabled", discordEnabled},
         {"discordAppId", discordAppId},
         {"sponsorBlockEnabled", sponsorBlockEnabled},

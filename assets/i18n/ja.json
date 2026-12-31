@@ -2968,5 +2968,22 @@
   "Düğme": "ノブ",
   "Kaydırıcı": "スライダー",
   "Çubuklar": "バー",
-  "Mikser": "フェーダー"
+  "Mikser": "フェーダー",
+  "Beğenilen Şarkılar kaynağı": "高評価の曲のソース",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "高評価の曲ページ、アーティストページ、ハートアイコンに表示する高評価を選択します。YouTube Musicの高評価は読み取り専用でキャッシュされます。",
+  "Henüz okunmadı.": "まだ読み込まれていません。",
+  "Okumak için Google hesabınla giriş yap.": "読み込むにはGoogleアカウントでログインしてください。",
+  "Okunuyor…": "読み込み中…",
+  "Spotify / Yerel": "Spotify / ローカル",
+  "YouTube Music beğenileri": "YouTube Musicの高評価",
+  "YouTube Music beğenileri boş": "YouTube Musicの高評価はありません",
+  "YouTube Music beğenileri güncellendi ({}).": "YouTube Musicの高評価を更新しました ({})。",
+  "YouTube Music beğenileri okunamadı.": "YouTube Musicの高評価を読み込めませんでした。",
+  "YouTube Music beğenileri okunuyor…": "YouTube Musicの高評価を読み込み中…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "YouTube Musicの高評価はここでは読み取り専用です。変更を見るには更新してください。",
+  "YouTube Music beğenilerini görmek için yenile.": "更新してYouTube Musicの高評価を読み込んでください。",
+  "YouTube Music beğenilerini yenile": "YouTube Musicの高評価を更新",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} 件をキャッシュ済み。更新するにはGoogleアカウントでログインしてください。",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "プレイリスト · このPC + YOUTUBE MUSIC",
+  "İkisi": "両方"
 }

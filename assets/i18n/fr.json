@@ -3319,5 +3319,22 @@
   "Düğme": "Bouton",
   "Kaydırıcı": "Curseur",
   "Çubuklar": "Barres",
-  "Mikser": "Fader"
+  "Mikser": "Fader",
+  "Beğenilen Şarkılar kaynağı": "Source des titres likés",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "Choisissez quels likes s'affichent dans Titres likés, sur les pages d'artistes et sur les icônes cœur. Les likes YouTube Music sont mis en cache en lecture seule.",
+  "Henüz okunmadı.": "Pas encore chargé.",
+  "Okumak için Google hesabınla giriş yap.": "Connectez-vous avec votre compte Google pour les lire.",
+  "Okunuyor…": "Lecture…",
+  "Spotify / Yerel": "Spotify / Local",
+  "YouTube Music beğenileri": "Likes YouTube Music",
+  "YouTube Music beğenileri boş": "Aucun like YouTube Music",
+  "YouTube Music beğenileri güncellendi ({}).": "Likes YouTube Music mis à jour ({}).",
+  "YouTube Music beğenileri okunamadı.": "Impossible de lire les likes YouTube Music.",
+  "YouTube Music beğenileri okunuyor…": "Lecture des likes YouTube Music…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "Les likes YouTube Music sont en lecture seule ici. Actualisez pour voir les changements.",
+  "YouTube Music beğenilerini görmek için yenile.": "Actualisez pour charger vos likes YouTube Music.",
+  "YouTube Music beğenilerini yenile": "Actualiser les likes YouTube Music",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} en cache. Connectez-vous avec votre compte Google pour actualiser.",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "PLAYLIST · SUR CE PC + YOUTUBE MUSIC",
+  "İkisi": "Les deux"
 }

@@ -3319,5 +3319,22 @@
   "Düğme": "Perilla",
   "Kaydırıcı": "Deslizador",
   "Çubuklar": "Barras",
-  "Mikser": "Fader"
+  "Mikser": "Fader",
+  "Beğenilen Şarkılar kaynağı": "Origen de Canciones que te gustan",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "Elige qué me gusta se muestran en Canciones que te gustan, páginas de artistas e iconos de corazón. Los de YouTube Music se guardan en caché en modo de solo lectura.",
+  "Henüz okunmadı.": "Aún no cargado.",
+  "Okumak için Google hesabınla giriş yap.": "Inicia sesión con tu cuenta de Google para leerlos.",
+  "Okunuyor…": "Leyendo…",
+  "Spotify / Yerel": "Spotify / Local",
+  "YouTube Music beğenileri": "Me gusta de YouTube Music",
+  "YouTube Music beğenileri boş": "Sin me gusta de YouTube Music",
+  "YouTube Music beğenileri güncellendi ({}).": "Me gusta de YouTube Music actualizados ({}).",
+  "YouTube Music beğenileri okunamadı.": "No se pudieron leer los me gusta de YouTube Music.",
+  "YouTube Music beğenileri okunuyor…": "Leyendo me gusta de YouTube Music…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "Los me gusta de YouTube Music son de solo lectura aquí. Actualiza para ver cambios.",
+  "YouTube Music beğenilerini görmek için yenile.": "Actualiza para cargar tus me gusta de YouTube Music.",
+  "YouTube Music beğenilerini yenile": "Actualizar me gusta de YouTube Music",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} en caché. Inicia sesión con tu cuenta de Google para actualizar.",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "PLAYLIST · EN ESTE PC + YOUTUBE MUSIC",
+  "İkisi": "Ambos"
 }

@@ -3172,5 +3172,22 @@
   "Düğme": "旋钮",
   "Kaydırıcı": "滑块",
   "Çubuklar": "柱状",
-  "Mikser": "推子"
+  "Mikser": "推子",
+  "Beğenilen Şarkılar kaynağı": "已点赞歌曲来源",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "选择在“已点赞的歌曲”、艺人页面和心形图标中显示哪些点赞。YouTube Music 的点赞会以只读方式缓存。",
+  "Henüz okunmadı.": "尚未加载。",
+  "Okumak için Google hesabınla giriş yap.": "请登录 Google 账号以读取。",
+  "Okunuyor…": "正在读取…",
+  "Spotify / Yerel": "Spotify / 本地",
+  "YouTube Music beğenileri": "YouTube Music 点赞",
+  "YouTube Music beğenileri boş": "暂无 YouTube Music 点赞",
+  "YouTube Music beğenileri güncellendi ({}).": "已更新 YouTube Music 点赞（{}）。",
+  "YouTube Music beğenileri okunamadı.": "无法读取 YouTube Music 点赞。",
+  "YouTube Music beğenileri okunuyor…": "正在读取 YouTube Music 点赞…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "此处 YouTube Music 点赞为只读。请刷新以查看更改。",
+  "YouTube Music beğenilerini görmek için yenile.": "请刷新以加载你的 YouTube Music 点赞。",
+  "YouTube Music beğenilerini yenile": "刷新 YouTube Music 点赞",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "已缓存 {}。请登录 Google 账号以刷新。",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "播放列表 · 此电脑 + YOUTUBE MUSIC",
+  "İkisi": "两者"
 }

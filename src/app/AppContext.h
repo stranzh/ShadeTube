@@ -48,8 +48,13 @@ public:
     void load();
     void saveIfDirty(bool now = false);
 
-    // Liked songs (newest first)
-    const std::vector<catalog::Track>& liked() const { return liked_; }
+    // Liked songs (newest first), filtered/merged according to likedSource() ("local" | "ytmusic" | "both").
+    const std::vector<catalog::Track>& liked() const;
+    const std::vector<catalog::Track>& localLiked() const { return liked_; }
+    const std::vector<catalog::Track>& ytmLiked() const { return ytmLiked_; }
+    const std::string& likedSource() const { return likedSource_; }
+    void setLikedSource(const std::string& source);
+    void setYtmLiked(std::vector<catalog::Track> tracks);
     bool isLiked(const std::string& trackId) const;
     // Every song but a radio station or a podcast episode can be hearted.
     bool canLike(const std::string& trackId) const;
@@ -108,10 +113,15 @@ public:
 
 private:
     void touch();
+    void rebuildMergedLiked();
     void refreshPlaylistMeta(catalog::Playlist& p);
 
     std::vector<catalog::Track> liked_;
     std::unordered_set<std::string> likedIds_;
+    std::vector<catalog::Track> ytmLiked_;
+    std::unordered_set<std::string> ytmLikedIds_;
+    std::vector<catalog::Track> mergedLiked_;
+    std::string likedSource_ = "local";   // "local" | "ytmusic" | "both"
     std::vector<catalog::Album> albums_;
     std::vector<catalog::Artist> artists_;
     std::vector<catalog::Playlist> playlists_;
@@ -250,6 +260,11 @@ inline void initFeatures() {
 // YouTube Music senkronu (app/YtmSyncUi.cpp): the user corrected a song's match ("Yanlış eşleşme?"); a synced like or
 // playlist row of the song follows it to the new video.
 void ytmSyncMatchChanged(const catalog::Track& track);
+// YouTube Music Liked Music (app/YtmSyncUi.cpp): reads the signed-in account's "VLLM" playlist into a local cache.
+void refreshYtmLiked(bool manual = true);
+bool ytmLikedLoading();
+int64_t ytmLikedUpdatedAt();
+void setLikedSource(const std::string& source);
 
 // Gizli oturum (app/PrivateSessionUi.cpp): on / off (Settings::privateSessionEnds says when it ends by itself), and the
 // checked "Gizli oturum" item of the account menu.

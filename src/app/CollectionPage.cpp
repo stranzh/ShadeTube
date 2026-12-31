@@ -15,6 +15,7 @@
 #include "app/SmartReorder.h"
 #include "app/SmartShuffle.h"
 #include "app/Source.h"
+#include "app/YtmHistory.h"
 #include "core/I18n.h"
 #include "core/Settings.h"
 #include "core/Utf.h"
@@ -62,6 +63,10 @@ public:
         enhance_ = add<Button>(ButtonKind::Secondary, tr(L"Geliştir"), "sparkle");   // app/SmartShuffle
         enhance_->setTooltip(tr(L"Listeye uyan önerilen şarkıları aralara ekle"));
         enhance_->setVisible(kind != Kind::Album);
+        sourceBtn_ = add<Button>(ButtonKind::Secondary, L"", "heart");
+        sourceBtn_->setDropdown(true);
+        sourceBtn_->setTooltip(tr(L"Beğenilen Şarkılar kaynağı"));
+        sourceBtn_->setVisible(kind == Kind::Liked);
         save_ = add<Button>(ButtonKind::IconOutline, L"", "heart");
         save_->setHeart("heart", "heart-filled");   // the like feedback when the album is saved / removed
         // Created in the row's visual order (layout()): the Tab order follows the tree.
@@ -136,9 +141,9 @@ public:
         enhance_->setLabel(stacked() ? L"" : tr(L"Geliştir"));
         const float gap = stacked() ? 10.f : 14.f;
         float x = 56 + 16;
-        for (Button* b : {shuffle_, enhance_}) {
+        for (Button* b : {shuffle_, enhance_, sourceBtn_}) {
             if (!b->visible()) continue;
-            const float bw = stacked() ? 40.f : b->naturalWidth();
+            const float bw = (stacked() && b != sourceBtn_) ? 40.f : b->naturalWidth();
             b->setRect({x, y + 8, bw, 40});
             x += bw + gap;
         }
@@ -192,7 +197,7 @@ public:
     }
     LPCWSTR cursor() const override { return ownerHover_ ? IDC_HAND : IDC_ARROW; }
 
-    Button *enhance_, *save_, *add_, *more_, *sort_, *filter_;
+    Button *enhance_, *sourceBtn_, *save_, *add_, *more_, *sort_, *filter_;
     sync::SyncButton* offline_;
     ui::TextBox* filterBox_;
 
@@ -431,13 +436,28 @@ private:
               });
     }
 
+    static std::wstring likedSourceName(const std::string& src) {
+        if (src == "ytmusic") return L"YouTube Music";
+        if (src == "both") return tr(L"İkisi");
+        return tr(L"Spotify / Yerel");
+    }
+
     Meta localMeta() const {
         Meta m;
         auto& lib = ctx().library;
         if (kind_ == Kind::Liked) {
-            m.label = tr(L"ÇALMA LİSTESİ · BU BİLGİSAYARDA");
+            const std::string& src = lib.likedSource();
+            if (src == "ytmusic") {
+                m.label = tr(L"ÇALMA LİSTESİ · YOUTUBE MUSIC");
+                m.owner = L"YouTube Music";
+            } else if (src == "both") {
+                m.label = tr(L"ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC");
+                m.owner = tr(L"İkisi");
+            } else {
+                m.label = tr(L"ÇALMA LİSTESİ · BU BİLGİSAYARDA");
+                m.owner = tr(L"Sen");
+            }
             m.title = tr(L"Beğenilen Şarkılar");
-            m.owner = tr(L"Sen");
             m.total = static_cast<int>(lib.liked().size());
         } else if (const auto* p = lib.playlist(id_)) {
             m.label = i18n::format(tr(L"ÇALMA LİSTESİ · {}"),
@@ -458,9 +478,23 @@ private:
         return {};
     }
 
-    // An empty list: what fills it, and one way to start (Search).
+    // An empty list: what fills it, and one way to start (Search or Settings).
     void addEmptyState() {
         const bool liked = kind_ == Kind::Liked;
+        if (liked && ctx().library.likedSource() == "ytmusic") {
+            const bool signedIn = ctx().ytmHistory && !ctx().ytmHistory->sessionCookies().empty();
+            empty_ = emptyState(col_, "heart", tr(L"YouTube Music beğenileri boş"),
+                                signedIn ? tr(L"YouTube Music beğenilerini görmek için yenile.")
+                                         : tr(L"Okumak için Google hesabınla giriş yap."),
+                                signedIn ? tr(L"Yenile") : tr(L"Ayarları aç"),
+                                [signedIn] {
+                                    if (signedIn) refreshYtmLiked(true);
+                                    else ctx().router->navigate({RouteKind::Settings});
+                                },
+                                signedIn ? "refresh" : "settings");
+            if (header_) header_->setListEmpty(true);
+            return;
+        }
         empty_ = emptyState(col_, liked ? "heart" : "playlist",
                             liked ? tr(L"Henüz beğendiğin şarkı yok") : tr(L"Bu liste boş"),
                             liked ? tr(L"Şarkıların yanındaki kalbe dokun, burada toplansınlar.")
@@ -491,6 +525,10 @@ private:
         if (!table_ || !header_) {
             buildLocal();
             return;
+        }
+        if (kind_ == Kind::Liked) {
+            header_->sourceBtn_->setLabel(likedSourceName(ctx().library.likedSource()));
+            header_->requestLayout();
         }
         const auto tracks = localTracks();
         if (tracks.size() != ownTracks().size() || (empty_ && !tracks.empty())) {
@@ -642,6 +680,22 @@ private:
                 const bool on = !smartshuffle::enhanced(enhanceKey());
                 if (on) announce_ = true;   // say so when nothing fits
                 smartshuffle::setEnhanced(enhanceKey(), on);
+            };
+        }
+        if (kind_ == Kind::Liked) {
+            header_->sourceBtn_->setLabel(likedSourceName(ctx().library.likedSource()));
+            header_->sourceBtn_->onClick = [this] {
+                const Rect br = header_->sourceBtn_->toWindow(header_->sourceBtn_->rect());
+                const std::string cur = ctx().library.likedSource();
+                std::vector<ui::MenuItem> items;
+                for (const char* src : {"local", "ytmusic", "both"}) {
+                    ui::MenuItem it{likedSourceName(src), "", L"", [s = std::string(src)] { setLikedSource(s); }};
+                    it.checked = (cur == src);
+                    items.push_back(std::move(it));
+                }
+                items.push_back(ui::MenuItem::sep());
+                items.push_back({tr(L"YouTube Music beğenilerini yenile"), "refresh", L"", [] { refreshYtmLiked(true); }});
+                ui::Menu::open(ctx().window, {br.x, br.bottom() + 6}, std::move(items));
             };
         }
 

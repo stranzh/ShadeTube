@@ -3603,5 +3603,22 @@
   "Düğme": "Ручка",
   "Kaydırıcı": "Ползунок",
   "Çubuklar": "Полоски",
-  "Mikser": "Фейдер"
+  "Mikser": "Фейдер",
+  "Beğenilen Şarkılar kaynağı": "Источник любимых треков",
+  "Beğenilen Şarkılar sayfasında, sanatçı sayfalarında ve kalp simgelerinde hangi beğenilerin gösterileceğini seç. YouTube Music beğenileri salt okunur olarak önbelleğe alınır.": "Выберите, какие лайки показывать в «Любимых треках», на страницах исполнителей и в иконках сердечек. Лайки YouTube Music кэшируются только для чтения.",
+  "Henüz okunmadı.": "Ещё не загружено.",
+  "Okumak için Google hesabınla giriş yap.": "Войдите в аккаунт Google, чтобы прочитать их.",
+  "Okunuyor…": "Чтение…",
+  "Spotify / Yerel": "Spotify / Локальные",
+  "YouTube Music beğenileri": "Лайки YouTube Music",
+  "YouTube Music beğenileri boş": "Нет лайков YouTube Music",
+  "YouTube Music beğenileri güncellendi ({}).": "Лайки YouTube Music обновлены ({}).",
+  "YouTube Music beğenileri okunamadı.": "Не удалось прочитать лайки YouTube Music.",
+  "YouTube Music beğenileri okunuyor…": "Чтение лайков YouTube Music…",
+  "YouTube Music beğenileri salt okunurdur. Değişiklikleri görmek için yenile.": "Лайки YouTube Music здесь только для чтения. Обновите, чтобы увидеть изменения.",
+  "YouTube Music beğenilerini görmek için yenile.": "Обновите, чтобы загрузить лайки YouTube Music.",
+  "YouTube Music beğenilerini yenile": "Обновить лайки YouTube Music",
+  "{} önbellekte. Yenilemek için Google hesabınla giriş yap.": "{} в кэше. Войдите в аккаунт Google, чтобы обновить.",
+  "ÇALMA LİSTESİ · BU BİLGİSAYARDA + YOUTUBE MUSIC": "ПЛЕЙЛИСТ · НА ЭТОМ ПК + YOUTUBE MUSIC",
+  "İkisi": "Оба"
 }
