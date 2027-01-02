@@ -297,6 +297,60 @@ static void testArtistLikedTracks() {
     CHECK(trackIds(artistLikedTracks(nameOnly, nameLiked)) == "n1,n2");
 }
 
+static void testArtistNameMatching() {
+    std::printf("artist name matching:\n");
+    // cleanArtistQuery
+    CHECK(cleanArtistQuery("  Radiohead  ") == "Radiohead");
+    CHECK(cleanArtistQuery("Radiohead - Topic") == "Radiohead");
+    CHECK(cleanArtistQuery("Radiohead - TOPIC") == "Radiohead");
+    CHECK(cleanArtistQuery("  Radiohead - topic  ") == "Radiohead");
+    CHECK(cleanArtistQuery(" - Topic") == "- Topic");
+    CHECK(cleanArtistQuery("   ") == "");
+    CHECK(cleanArtistQuery("Tyler, The Creator") == "Tyler, The Creator");
+    CHECK(cleanArtistQuery("Artist - Topic Live") == "Artist - Topic Live");
+
+    // rankArtistMatches
+    auto makeArtist = [](const char* id, const char* name) {
+        Artist a;
+        a.id = id;
+        a.name = name;
+        return a;
+    };
+    const std::vector<Artist> cands{
+        makeArtist("", "Radiohead"),
+        makeArtist("ytm:artist:1", "Radiohead Tribute"),
+        makeArtist("ytm:artist:2", "Radiohead"),
+        makeArtist("ytm:artist:3", "Completely Unrelated"),
+    };
+    const auto r1 = rankArtistMatches("Radiohead - Topic", cands);
+    CHECK(r1.size() == 2 && r1[0] == 2 && r1[1] == 1);
+
+    // Punctuation & accent matching
+    const std::vector<Artist> punct{
+        makeArtist("ytm:artist:a", "AC DC"),
+        makeArtist("ytm:artist:b", "Beyoncé"),
+        makeArtist("ytm:artist:c", "Işık"),
+    };
+    const auto rp1 = rankArtistMatches("AC/DC", punct);
+    CHECK(rp1.size() == 1 && rp1[0] == 0);
+    const auto rp2 = rankArtistMatches("Beyonce", punct);
+    CHECK(rp2.size() == 1 && rp2[0] == 1);
+    const auto rp3 = rankArtistMatches("ISIK", punct);
+    CHECK(rp3.size() == 1 && rp3[0] == 2);
+
+    // Reject unrelated candidates
+    CHECK(rankArtistMatches("Nonexistent Artist XYZ", cands).empty());
+    CHECK(rankArtistMatches("   ", cands).empty());
+
+    // Tie-breaking preserves original catalog order
+    const std::vector<Artist> tied{
+        makeArtist("ytm:artist:first", "Oasis"),
+        makeArtist("ytm:artist:second", "Oasis"),
+    };
+    const auto rt = rankArtistMatches("Oasis", tied);
+    CHECK(rt.size() == 2 && rt[0] == 0 && rt[1] == 1);
+}
+
 int main() {
     st::testenv::utf8Console();
     const auto dir = tempDir();
@@ -304,6 +358,7 @@ int main() {
     testTopResult();
     testDiscography();
     testArtistLikedTracks();
+    testArtistNameMatching();
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);
     if (g_failures == 0) std::printf("\nAll browse checks passed.\n");

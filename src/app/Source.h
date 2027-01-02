@@ -9,6 +9,7 @@
 #include <YoutubeExplode/Common/Cancellation.hpp>
 
 #include <string>
+#include <string_view>
 
 namespace st::app::source {
 
@@ -41,6 +42,17 @@ std::vector<catalog::Album> artistReleases(const std::string& artistId, catalog:
 bool isSpotifyId(const std::string& id);
 // True for a YouTube Music collection ("ytm:album:", "ytm:artist:", "ytm:playlist:").
 bool isYtmId(const std::string& id);
+// Prefix for route IDs that resolve an artist/album by name in the active catalog ("name:<query>").
+inline constexpr std::string_view kNamePrefix = "name:";
+bool isRoutableArtistId(const std::string& id);
+bool isRoutableAlbumId(const std::string& id);
+// Allocation-free check for hover/hit-testing in TrackTable.
+bool canOpenArtist(const catalog::ArtistRef& a);
+std::string artistRouteId(const catalog::ArtistRef& a);
+std::string artistRouteId(const catalog::Artist& a);
+std::string albumRouteId(const catalog::AlbumRef& al, const std::string& artistName = {});
+std::string albumRouteId(const catalog::Album& a);
+std::string nameQuery(const std::string& id);
 // The web link of an album / artist / playlist id ("" when it has none: local lists) and its "copy" menu label.
 std::wstring webLink(const std::string& kind, const std::string& id, const std::string& albumPlaylist = {});
 std::wstring copyLinkLabel(const std::string& id);

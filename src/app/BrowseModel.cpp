@@ -343,4 +343,69 @@ std::vector<Track> artistLikedTracks(const Artist& artist, const std::vector<Tra
     return out;
 }
 
+namespace {
+
+std::wstring alnumFold(const std::wstring& folded) {
+    std::wstring out;
+    out.reserve(folded.size());
+    for (wchar_t ch : folded) {
+        if (std::iswalnum(ch)) out.push_back(ch);
+    }
+    return out;
+}
+
+std::string_view trimAscii(std::string_view s) {
+    while (!s.empty() && (s.front() == ' ' || s.front() == '\t' || s.front() == '\r' || s.front() == '\n')) s.remove_prefix(1);
+    while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r' || s.back() == '\n')) s.remove_suffix(1);
+    return s;
+}
+
+} // namespace
+
+std::string cleanArtistQuery(std::string_view name) {
+    const std::string_view s = trimAscii(name);
+    constexpr std::string_view kTopic = " - topic";
+    if (s.size() > kTopic.size()) {
+        std::string_view tail = s.substr(s.size() - kTopic.size());
+        bool match = true;
+        for (size_t i = 0; i < kTopic.size(); ++i) {
+            if (static_cast<char>(std::tolower(static_cast<unsigned char>(tail[i]))) != kTopic[i]) {
+                match = false;
+                break;
+            }
+        }
+        if (match) {
+            const std::string_view head = trimAscii(s.substr(0, s.size() - kTopic.size()));
+            if (!head.empty()) return std::string(head);
+        }
+    }
+    return std::string(s);
+}
+
+std::vector<size_t> rankArtistMatches(const std::string& query, const std::vector<Artist>& candidates) {
+    const std::string clean = cleanArtistQuery(query);
+    if (clean.empty()) return {};
+    const std::wstring fq = RecentSearches::normalizeQuery(shortcuts::fold(toWide(clean)));
+    const std::wstring aq = alnumFold(fq);
+    if (fq.empty()) return {};
+    std::vector<std::pair<int, size_t>> scored;
+    for (size_t i = 0; i < candidates.size(); ++i) {
+        if (candidates[i].id.empty() || candidates[i].name.empty()) continue;
+        const std::wstring fn = RecentSearches::normalizeQuery(shortcuts::fold(toWide(candidates[i].name)));
+        int score = 0;
+        if (fn == fq) score = 100;
+        else if (!aq.empty() && alnumFold(fn) == aq) score = 95;
+        else score = nameScore(fq, fn);
+        if (score >= 30) scored.emplace_back(score, i);
+    }
+    std::stable_sort(scored.begin(), scored.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    std::vector<size_t> out;
+    out.reserve(scored.size());
+    for (const auto& [score, idx] : scored) {
+        (void)score;
+        out.push_back(idx);
+    }
+    return out;
+}
+
 } // namespace st::app::browse

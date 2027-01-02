@@ -12,6 +12,7 @@
 #include "app/Pages.h"
 #include "app/RuleListsPage.h"
 #include "app/SmartListsPage.h"
+#include "app/Source.h"
 #include "app/PlaylistTransfer.h"
 #include "core/I18n.h"
 #include "core/Log.h"
@@ -548,8 +549,10 @@ private:
                 cell.placeholder = Placeholder::Album;
                 cell.context = "album:" + a.id;
                 cell.syncId = a.id;
+                const std::string rid = source::albumRouteId(a);
                 add(std::move(it), std::move(cell),
-                    {Route{RouteKind::Album, a.id}, Act::Menu::Album, sync::Target{sync::Kind::Album, a.id, a.name, {}}});
+                    {Route{RouteKind::Album, rid.empty() ? a.id : rid}, Act::Menu::Album,
+                     sync::Target{sync::Kind::Album, a.id, a.name, {}}});
             }
         } else {
             for (const auto& a : lib.artists()) {
@@ -569,7 +572,9 @@ private:
                 cell.circle = true;
                 cell.playable = false;   // as the artist cards: no play button
                 cell.context = "artist:" + a.id;
-                add(std::move(it), std::move(cell), {Route{RouteKind::Artist, a.id}, Act::Menu::None, {}});
+                const std::string rid = source::artistRouteId(a);
+                add(std::move(it), std::move(cell),
+                    {Route{RouteKind::Artist, rid.empty() ? a.id : rid}, Act::Menu::None, {}});
             }
         }
         cells_ = std::move(cells);
