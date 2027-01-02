@@ -130,12 +130,13 @@ void runApp() {
 }
 
 // Runs `fn` on the UI thread (dropped before the app is up).
-void post(std::function<void()> fn) {
+bool post(std::function<void()> fn) {
     {
         std::lock_guard lock(g_startMutex);
-        if (!g_ready) return;
+        if (!g_ready) return false;
     }
     st::Dispatcher::post(std::move(fn));
+    return true;
 }
 
 } // namespace
@@ -190,11 +191,11 @@ ST_JNI(nativeSurface)(JNIEnv* env, jobject, jobject surface, jint width, jint he
 ST_JNI(nativeSurfaceDestroyed)(JNIEnv*, jobject) {
     auto done = std::make_shared<std::promise<void>>();
     auto f = done->get_future();
-    post([done] {
-        st::ui::androidwin::setSurface(nullptr, 0, 0);
-        done->set_value();
-    });
-    f.wait_for(std::chrono::seconds(2));
+    if (post([done] {
+            st::ui::androidwin::setSurface(nullptr, 0, 0);
+            done->set_value();
+        }))
+        f.wait_for(std::chrono::seconds(2));
 }
 
 ST_JNI(nativeRefreshRate)(JNIEnv*, jobject, jfloat hz) {
@@ -202,7 +203,19 @@ ST_JNI(nativeRefreshRate)(JNIEnv*, jobject, jfloat hz) {
 }
 
 ST_JNI(nativeForeground)(JNIEnv*, jobject, jboolean on) {
-    post([on] { st::ui::androidwin::setForeground(on); });
+    if (!on) {
+        auto done = std::make_shared<std::promise<void>>();
+        auto f = done->get_future();
+        if (post([done] {
+                st::ui::androidwin::setForeground(false);
+                if (auto& flush = st::app::ctx().flushState) flush();
+                else st::Settings::get().save();
+                done->set_value();
+            }))
+            f.wait_for(std::chrono::milliseconds(1500));
+        return;
+    }
+    post([] { st::ui::androidwin::setForeground(true); });
 }
 
 ST_JNI(nativeTouch)(JNIEnv*, jobject, jint action, jfloat x, jfloat y) {

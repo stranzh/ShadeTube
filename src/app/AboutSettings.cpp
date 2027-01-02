@@ -352,6 +352,10 @@ void startUpdate() {
     refreshUpdateRow();
     toast(i18n::format(tr(L"ShadeTube {} indiriliyor…"), {toWide(release.version)}));
     const fs::path target = updater::currentExe();
+#ifdef __ANDROID__
+    if (ctx().flushState) ctx().flushState();
+    else Settings::get().save();
+#endif
     async(
         Priority::Normal, life().ref(),
         [release, target, token = s.cancel->token()] {
@@ -382,12 +386,16 @@ void startUpdate() {
             }
 #ifdef __ANDROID__
             // The system's installer asks now; installing stops this process (the next start is the new version).
+            if (ctx().flushState) ctx().flushState();
+            else Settings::get().save();
             ST_LOG_INFO("update", "{} handed to the package installer", release.version);
             s.phase = Phase::Available;
             s.cancel.reset();
             refreshUpdateRow();
 #else
             // The new exe is in place (the old one is parked and recorded until the next start): restart into it.
+            if (ctx().flushState) ctx().flushState();
+            else Settings::get().save();
             ST_LOG_INFO("update", "{} installed, restarting", release.version);
             installer::launchAfterExit(target, L"--updated");
             quitApp();

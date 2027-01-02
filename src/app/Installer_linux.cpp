@@ -90,6 +90,8 @@ void launchAfterExit(const fs::path& exe, std::wstring args) {
     g_afterExit.emplace_back(exe, splitArgs(args));
 }
 
+void runPendingLaunch() { runAfterExit(); }
+
 bool launch(const fs::path& exe, const std::wstring& args) { return spawnDetached(exe, splitArgs(args)); }
 
 bool hasArg(std::wstring_view flag) {

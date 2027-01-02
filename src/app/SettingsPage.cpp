@@ -1,11 +1,16 @@
 // Settings page and the page factory.
+#include "app/Autostart.h"
 #include "app/Bpm.h"
 #include "app/Accounts.h"
 #include "app/Commands.h"
+#include "app/Display.h"
 #include "app/LyricsService.h"
 #include "app/PageWidgets.h"
 #include "app/Pages.h"
+#include "app/PodcastExtras.h"
+#include "app/ProxySettings.h"
 #include "app/Scrobbler.h"
+#include "app/ThemeStudio.h"
 #include "app/YtmHistory.h"
 #include "app/SettingsCards.h"
 #include "app/SettingsWidgets.h"
@@ -18,9 +23,11 @@
 #include "core/CrashHandler.h"
 #include "core/I18n.h"
 #include "core/Paths.h"
+#include "core/SafeFile.h"
 #include "core/Settings.h"
 #include "core/Utf.h"
 #include "gfx/ImageCache.h"
+#include "gfx/Text.h"
 #include "gfx/Theme.h"
 #include "player/AudioCache.h"
 #include "ui/Controls.h"
@@ -30,9 +37,18 @@
 #include "ytmusic/YtMusic.h"
 
 #ifdef _WIN32
+#include <knownfolders.h>
 #include <shellapi.h>
+#include <shlobj.h>
+#include <shobjidl.h>
+#include <wrl/client.h>
 #else
 #include "app/WinCompat_linux.h"
+#ifdef __ANDROID__
+#include "ui/Clipboard.h"
+#else
+#include "ui/FileDialog.h"
+#endif
 
 #include <glib.h>   // g_get_user_special_dir: the Music folder the download texts name
 #endif
@@ -40,6 +56,8 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <set>
 #include <string_view>
 
@@ -121,6 +139,202 @@ std::wstring devEnv(const wchar_t* name) {
     wchar_t buf[256];
     const DWORD n = GetEnvironmentVariableW(name, buf, 256);
     return n > 0 && n < 256 ? std::wstring(buf, n) : std::wstring{};
+}
+
+constexpr uintmax_t kMaxSettingsImportBytes = 4ull << 20;
+
+void applyImportedSettings(const std::string& prevCatalog, const std::string& prevFont,
+                           const std::function<void()>& rebuild) {
+    auto& s = Settings::get();
+    s.save();
+
+    gfx::Theme::get().setCornerRadius(s.cornerRadius);
+    ui::Window::cornersChanged();
+    if (s.uiFont != prevFont) gfx::Fonts::setUiFamily(toWide(s.uiFont));
+    ctx().themeOverride.reset();
+    gfx::Theme::get().touch();
+    themes::refresh();
+    themes::restoreAccent();
+
+    ui::motion::setReduced(s.reduceMotion);
+    ui::setFlatSeek(!s.seekWave);
+    ui::setVolumeStyle(ui::volumeStyleFromName(s.volumeStyle));
+    display::setZoom(s.uiZoom, false);
+    if (auto* w = ctx().window) w->relayoutAll();
+
+    if (auto* p = ctx().player) {
+        p->setVolume(s.volume);
+        p->setShuffle(s.shuffle);
+        p->setRepeat(s.repeat);
+        p->applyAudioSettings();
+    }
+    if (ctx().audioCache) ctx().audioCache->setLimit(int64_t{s.audioCacheMb} << 20);
+    if (ctx().applyQuality) ctx().applyQuality();
+    podcast::applySpeechSettings();
+    bpm::notifyChanged();
+
+    if (s.openCatalog != prevCatalog) source::applyOpenCatalog(false);
+    setLikedSource(s.likedSource);
+    if (ctx().scrobbler) ctx().scrobbler->enabled = s.scrobbleEnabled;
+    if (ctx().ytmHistory) ctx().ytmHistory->enabled = s.ytmHistoryEnabled;
+    if (ctx().syncDiscord) ctx().syncDiscord();
+    proxysettings::applySaved();
+#ifdef _WIN32
+    if (ctx().applyTrayIcon) ctx().applyTrayIcon();
+    if (ctx().window) ctx().window->setBackdrop(s.micaBackdrop);
+    commands::applyGlobalHotkeys();
+#endif
+#ifndef __ANDROID__
+    if (autostart::allowed()) autostart::sync(s.startWithWindows, commands::autostartExe());
+#endif
+    s.save();
+    if (rebuild) rebuild();
+
+    const bool langChanged = std::string_view(i18n::resolve(s.language).code) != i18n::code();
+#ifdef _WIN32
+    const bool micaNeedsRestart = s.micaBackdrop && ctx().window && !ctx().window->backdropLive();
+#else
+    const bool micaNeedsRestart = false;
+#endif
+    if (langChanged || micaNeedsRestart) {
+#ifndef __ANDROID__
+        ui::Toasts::show(ctx().window, tr(L"Ayarlar içe aktarıldı. Bazı değişiklikler yeniden başlatılınca uygulanır."),
+                         ui::ToastKind::Success, tr(L"Yeniden başlat"), [] {
+                             Settings::get().save();
+                             if (ctx().restartApp) ctx().restartApp();
+                         });
+#else
+        toast(tr(L"Ayarlar içe aktarıldı. Bazı değişiklikler yeniden başlatılınca uygulanır."));
+#endif
+    } else {
+        toast(tr(L"Ayarlar içe aktarıldı"));
+    }
+}
+
+void importSettingsText(std::string_view text, const std::function<void()>& rebuild) {
+    const std::string prevCatalog = Settings::get().openCatalog;
+    const std::string prevFont = Settings::get().uiFont;
+    std::string err;
+    if (!Settings::get().importJson(text, &err)) {
+        const wchar_t* reason = err == "not_json"       ? tr(L"JSON dosyası değil")
+                              : err == "not_settings" ? tr(L"ayar dosyası değil")
+                                                      : tr(L"dosya okunamadı");
+        toast(i18n::format(tr(L"Ayarlar içe aktarılamadı: {}"), {std::wstring(reason)}), true);
+        return;
+    }
+    applyImportedSettings(prevCatalog, prevFont, rebuild);
+}
+
+void exportSettings() {
+#ifdef __ANDROID__
+    ui::clipboard::setText(ctx().window, toWide(Settings::get().exportJson()));
+    toast(tr(L"Ayarlar panoya kopyalandı"));
+#else
+    Dispatcher::post([] {
+#ifndef _WIN32
+        ui::filedialog::Options o;
+        o.title = tr(L"Ayarları dışa aktar");
+        o.acceptLabel = tr(L"Dışa aktar");
+        o.fileName = L"shadetube-settings.json";
+        o.filters = {{tr(L"ShadeTube ayarları (JSON)"), {L"*.json"}}};
+        o.defaultExtension = L"json";
+        if (const char* docs = g_get_user_special_dir(G_USER_DIRECTORY_DOCUMENTS)) o.folder = docs;
+        const std::filesystem::path file = ui::filedialog::save(ctx().window, o);
+        if (file.empty()) return;
+#else
+        using Microsoft::WRL::ComPtr;
+        ComPtr<IFileSaveDialog> dlg;
+        if (FAILED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return;
+        const std::wstring filterLabel = tr(L"ShadeTube ayarları (JSON)");
+        const COMDLG_FILTERSPEC types[] = {{filterLabel.c_str(), L"*.json"}};
+        dlg->SetFileTypes(1, types);
+        dlg->SetDefaultExtension(L"json");
+        dlg->SetFileName(L"shadetube-settings.json");
+        dlg->SetTitle(tr(L"Ayarları dışa aktar"));
+        dlg->SetOkButtonLabel(tr(L"Dışa aktar"));
+        DWORD opts = 0;
+        dlg->GetOptions(&opts);
+        dlg->SetOptions(opts | FOS_OVERWRITEPROMPT | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+        ComPtr<IShellItem> docs;
+        if (SUCCEEDED(SHGetKnownFolderItem(FOLDERID_Documents, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(&docs))))
+            dlg->SetDefaultFolder(docs.Get());
+        if (dlg->Show(ctx().window ? ctx().window->hwnd() : nullptr) != S_OK) return;
+        ComPtr<IShellItem> item;
+        PWSTR path = nullptr;
+        if (FAILED(dlg->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) || !path) return;
+        const std::filesystem::path file = path;
+        CoTaskMemFree(path);
+#endif
+        if (!safefile::write(file, Settings::get().exportJson(), {.keepOld = false})) {
+            toast(tr(L"Ayarlar dışa aktarılamadı"), true);
+            return;
+        }
+        ui::Toasts::show(ctx().window, tr(L"Ayarlar dışa aktarıldı"), ui::ToastKind::Success, tr(L"Dosyayı göster"),
+                         [file] { sysopen::reveal(file.wstring()); });
+    });
+#endif
+}
+
+void importSettings(const std::function<void()>& rebuild) {
+#ifdef __ANDROID__
+    ui::clipboard::readText(ctx().window, [rebuild](std::wstring text) {
+        if (text.empty()) {
+            toast(i18n::format(tr(L"Ayarlar içe aktarılamadı: {}"), {std::wstring(tr(L"pano boş"))}), true);
+            return;
+        }
+        const std::string utf8 = toUtf8(text);
+        if (utf8.size() > kMaxSettingsImportBytes) {
+            toast(i18n::format(tr(L"Ayarlar içe aktarılamadı: {}"), {std::wstring(tr(L"dosya çok büyük"))}), true);
+            return;
+        }
+        importSettingsText(utf8, rebuild);
+    });
+#else
+    Dispatcher::post([rebuild] {
+#ifndef _WIN32
+        ui::filedialog::Options o;
+        o.title = tr(L"Ayar dosyası seç");
+        o.filters = {{tr(L"ShadeTube ayarları (JSON)"), {L"*.json"}}, {tr(L"Tüm dosyalar"), {L"*"}}};
+        const auto files = ui::filedialog::open(ctx().window, o);
+        if (files.empty()) return;
+        const std::filesystem::path file = files[0];
+#else
+        using Microsoft::WRL::ComPtr;
+        ComPtr<IFileOpenDialog> dlg;
+        if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) return;
+        FILEOPENDIALOGOPTIONS opts = 0;
+        dlg->GetOptions(&opts);
+        dlg->SetOptions(opts | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST);
+        const std::wstring filterLabel = tr(L"ShadeTube ayarları (JSON)"), all = tr(L"Tüm dosyalar");
+        const COMDLG_FILTERSPEC types[] = {{filterLabel.c_str(), L"*.json"}, {all.c_str(), L"*.*"}};
+        dlg->SetFileTypes(2, types);
+        dlg->SetTitle(tr(L"Ayar dosyası seç"));
+        if (dlg->Show(ctx().window ? ctx().window->hwnd() : nullptr) != S_OK) return;
+        ComPtr<IShellItem> item;
+        PWSTR path = nullptr;
+        if (FAILED(dlg->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) || !path) return;
+        const std::filesystem::path file = path;
+        CoTaskMemFree(path);
+#endif
+        std::error_code ec;
+        const uintmax_t size = std::filesystem::file_size(file, ec);
+        if (ec || size == 0) {
+            toast(i18n::format(tr(L"Ayarlar içe aktarılamadı: {}"), {std::wstring(tr(L"dosya okunamadı"))}), true);
+            return;
+        }
+        if (size > kMaxSettingsImportBytes) {
+            toast(i18n::format(tr(L"Ayarlar içe aktarılamadı: {}"), {std::wstring(tr(L"dosya çok büyük"))}), true);
+            return;
+        }
+        std::ifstream f(file, std::ios::binary);
+        if (!f) {
+            toast(i18n::format(tr(L"Ayarlar içe aktarılamadı: {}"), {std::wstring(tr(L"dosya okunamadı"))}), true);
+            return;
+        }
+        const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        importSettingsText(text, rebuild);
+    });
+#endif
 }
 
 class SettingsPage : public ScrollPage {
@@ -566,7 +780,7 @@ private:
         bpm::buildSettingsRows(c, rebuilder());   // Tempo (BPM) analizi (app/Bpm)
 #endif
 
-        c = card("storage", "cache", tr(L"Kitaplık ve depolama"), tr(L"Kitaplık dosyası, önbellek, çökme raporları"));
+        c = card("storage", "cache", tr(L"Kitaplık ve depolama"), tr(L"Kitaplık, ayar yedeği, önbellek, çökme raporları"));
         {
             auto& lib = ctx().library;
             const auto count = [](size_t n) { return static_cast<long long>(n); };
@@ -582,6 +796,36 @@ private:
             auto* open = row->control<Button>(140.f, ButtonKind::Secondary, tr(L"Klasörü aç"), "folder");
             open->onClick = [] { openPath(paths::appData().wstring()); };
 #endif
+
+            auto* exportRow = c->add<SettingRow>(
+                tr(L"Ayarları dışa aktar"),
+#ifdef __ANDROID__
+                tr(L"Görünüm, oynatma ve kaynak tercihlerini JSON olarak panoya kopyalar. Hesap şifreleri ve API anahtarları dışa aktarılmaz.")
+#else
+                tr(L"Görünüm, oynatma, kısayollar ve kaynak tercihlerini bir JSON dosyasına kaydeder. Hesap şifreleri ve API anahtarları dışa aktarılmaz.")
+#endif
+            );
+#ifdef __ANDROID__
+            auto* expBtn = exportRow->control<Button>(160.f, ButtonKind::Secondary, tr(L"Kopyala"), "share");
+#else
+            auto* expBtn = exportRow->control<Button>(160.f, ButtonKind::Secondary, tr(L"Dışa aktar…"), "share");
+#endif
+            expBtn->onClick = [] { exportSettings(); };
+
+            auto* importRow = c->add<SettingRow>(
+                tr(L"Ayarları içe aktar"),
+#ifdef __ANDROID__
+                tr(L"Panodaki JSON ayar yedeğini yapıştırıp geri yükler.")
+#else
+                tr(L"Daha önce dışa aktarılan bir JSON yedeğinden (veya settings.json dosyasından) ayarlarını geri yükler.")
+#endif
+            );
+#ifdef __ANDROID__
+            auto* impBtn = importRow->control<Button>(160.f, ButtonKind::Secondary, tr(L"İçe aktar"), "restore");
+#else
+            auto* impBtn = importRow->control<Button>(160.f, ButtonKind::Secondary, tr(L"İçe aktar…"), "restore");
+#endif
+            impBtn->onClick = [rebuild = rebuilder()] { importSettings(rebuild); };
 
             const auto images = folderSize(paths::imageCacheDir());
             const auto catalogCache = folderSize(paths::cacheDir() / L"mb") + ytm::diskCacheBytes();   // + YouTube Music's pages

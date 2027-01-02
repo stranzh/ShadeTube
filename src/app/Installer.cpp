@@ -31,6 +31,7 @@
 #include <iterator>
 #include <mutex>
 #include <stdexcept>
+#include <utility>
 
 namespace st::app::installer {
 
@@ -208,9 +209,7 @@ struct PendingLaunch {
     PendingLaunch() = default;
     PendingLaunch(const PendingLaunch&) = delete;
     PendingLaunch& operator=(const PendingLaunch&) = delete;
-    ~PendingLaunch() {
-        if (!commandLine.empty()) startDetached(commandLine, workDir, 0);
-    }
+    ~PendingLaunch() { runPendingLaunch(); }
 };
 PendingLaunch& pendingLaunch() {
     static PendingLaunch p;
@@ -815,6 +814,14 @@ void launchAfterExit(const fs::path& exe, std::wstring args) {
     p.workDir = exe.parent_path().wstring();
     AllowSetForegroundWindow(ASFW_ANY);   // this click owns the foreground right: the new instance may take it
     ST_LOG_INFO("install", "will start {} after exit", toUtf8(p.commandLine));
+}
+
+void runPendingLaunch() {
+    auto& p = pendingLaunch();
+    if (p.commandLine.empty()) return;
+    const std::wstring cmd = std::exchange(p.commandLine, {});
+    const std::wstring dir = std::exchange(p.workDir, {});
+    startDetached(cmd, dir, 0);
 }
 
 bool launch(const fs::path& exe, const std::wstring& args) {

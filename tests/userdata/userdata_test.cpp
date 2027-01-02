@@ -160,6 +160,11 @@ static void testSafeFile(const fs::path& dir) {
 #endif
     CHECK(!safefile::write(locked, doc(10)));
     CHECK(readFile(locked) == doc(9));
+    // A subsequent valid read clears transient lock protection so saves resume normally.
+    CHECK(versionIn(safefile::readJson(locked)) == 9);
+    CHECK(!safefile::isProtected(locked));
+    CHECK(safefile::write(locked, doc(10)));
+    CHECK(versionIn(safefile::readJson(locked)) == 10);
 
     // keepOld = false: no .old copy (caches, credentials).
     const fs::path cache = dir / L"cache.json";
@@ -206,6 +211,86 @@ static void testSettings(const fs::path& dir) {
     CHECK(safefile::takeIncidents().size() == 1);
     r.save();
     CHECK(readFile(with(file, L".corrupt")).find_first_not_of('\0') == std::string::npos);
+
+    // Export / import round-trip of portable fields (including custom fork settings).
+    Settings src;
+    src.volume = 0.65f;
+    src.theme = ThemeMode::Light;
+    src.volumeStyle = "fader";
+    src.likedSource = "both";
+    src.spotifyClientId = "0123456789abcdef0123456789abcdef";
+    src.lyricsTranslateProvider = "deepl";
+    src.libreTranslateUrl = "https://lt.example.com/translate";
+    src.eqEnabled = true;
+    src.eqGains = {1, 2, 3, 4, 5, -1, -2, -3, -4, -5};
+    src.shortcuts = {{"play-pause", "Ctrl+Shift+P"}};
+    src.localFolders = {"/music/library"};
+    src.language = "uk";
+    src.window = {100, 200, 1280, 720, true};
+    src.outputDeviceId = "dev-src";
+    src.outputDeviceName = "Headphones";
+    src.lastUpdateCheck = 123456789;
+    src.skippedVersion = "0.99.0";
+    src.privateSessionUntil = 987654321;
+    src.supportCardHiddenAt = 111222333;
+
+    const std::string exported = src.exportJson();
+    const auto exportedJson = nlohmann::json::parse(exported);
+    CHECK(!exportedJson.contains("window"));
+    CHECK(!exportedJson.contains("outputDeviceId"));
+    CHECK(!exportedJson.contains("outputDeviceName"));
+    CHECK(!exportedJson.contains("lastUpdateCheck"));
+    CHECK(!exportedJson.contains("skippedVersion"));
+    CHECK(!exportedJson.contains("privateSessionUntil"));
+    CHECK(!exportedJson.contains("supportCardHiddenAt"));
+
+    Settings dst;
+    dst.window = {10, 20, 1600, 900, false};
+    dst.outputDeviceId = "dev-dst";
+    dst.outputDeviceName = "Speakers";
+    dst.lastUpdateCheck = 42;
+    dst.skippedVersion = "0.18.0";
+    dst.privateSessionUntil = 55;
+    dst.supportCardHiddenAt = 66;
+    std::string err;
+    CHECK(dst.importJson(exported, &err));
+    CHECK(dst.consumeDirty());
+    CHECK(dst.volume == 0.65f);
+    CHECK(dst.theme == ThemeMode::Light);
+    CHECK(dst.volumeStyle == "fader");
+    CHECK(dst.likedSource == "both");
+    CHECK(dst.spotifyClientId == "0123456789abcdef0123456789abcdef");
+    CHECK(dst.lyricsTranslateProvider == "deepl");
+    CHECK(dst.libreTranslateUrl == "https://lt.example.com/translate");
+    CHECK(dst.eqEnabled && dst.eqGains.size() == 10 && dst.eqGains[4] == 5 && dst.eqGains[9] == -5);
+    CHECK(dst.shortcuts.count("play-pause") && dst.shortcuts["play-pause"] == "Ctrl+Shift+P");
+    CHECK(dst.localFolders.size() == 1 && dst.localFolders[0] == "/music/library");
+    CHECK(dst.language == "uk");
+    CHECK(dst.window.x == 10 && dst.window.y == 20 && dst.window.width == 1600 && dst.window.height == 900 && !dst.window.maximized);
+    CHECK(dst.outputDeviceId == "dev-dst" && dst.outputDeviceName == "Speakers");
+    CHECK(dst.lastUpdateCheck == 42 && dst.skippedVersion == "0.18.0");
+    CHECK(dst.privateSessionUntil == 55 && dst.supportCardHiddenAt == 66);
+
+    // Importing a raw settings.json still preserves the receiver's local state.
+    CHECK(src.save());
+    CHECK(dst.importJson(readFile(file), &err));
+    CHECK(dst.window.x == 10 && dst.outputDeviceId == "dev-dst" && dst.lastUpdateCheck == 42);
+    CHECK(dst.skippedVersion == "0.18.0" && dst.privateSessionUntil == 55 && dst.supportCardHiddenAt == 66);
+
+    // Wrapper {"settings": {...}}, clamping, and legacy keys.
+    const std::string wrapped = R"({"settings":{)"
+                                R"("volume":5.0,"crossfadeSec":99,"cornerStyle":"round","lightTheme":true,)"
+                                R"("volumeStyle":"invalid","likedSource":"nope","lyricsTranslateProvider":"bad"}})";
+    CHECK(dst.importJson(wrapped, &err));
+    CHECK(dst.volume == 1.0f && dst.crossfadeSec == 12 && dst.cornerRadius == 8 && dst.theme == ThemeMode::Light);
+    CHECK(dst.volumeStyle == "knob" && dst.likedSource == "local" && dst.lyricsTranslateProvider == "google");
+    CHECK(dst.language == "uk");   // partial import leaves omitted fields intact
+
+    // Invalid JSON / wrong shape / unrelated object fail without touching dst.
+    dst.volume = 0.42f;
+    CHECK(!dst.importJson("{broken", &err) && err == "not_json" && dst.volume == 0.42f);
+    CHECK(!dst.importJson("[1,2,3]", &err) && err == "not_json" && dst.volume == 0.42f);
+    CHECK(!dst.importJson(R"({"foo":"bar"})", &err) && err == "not_settings" && dst.volume == 0.42f);
 }
 
 // ---- core/FileName -----------------------------------------------------------------------------------------------------
