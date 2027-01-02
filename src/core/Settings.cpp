@@ -89,6 +89,12 @@ void Settings::load() {
     read(j, "lyricsInDownloads", lyricsInDownloads);
     read(j, "lyricsTranslate", lyricsTranslate);
     read(j, "lyricsTranslateTo", lyricsTranslateTo);
+    read(j, "lyricsTranslateProvider", lyricsTranslateProvider);
+    if (lyricsTranslateProvider != "google" && lyricsTranslateProvider != "deepl" &&
+        lyricsTranslateProvider != "mymemory" && lyricsTranslateProvider != "lingva" &&
+        lyricsTranslateProvider != "libretranslate")
+        lyricsTranslateProvider = "google";
+    read(j, "libreTranslateUrl", libreTranslateUrl);
     read(j, "lyricsRomanize", lyricsRomanize);
     read(j, "lyricsSources", lyricsSources);
     read(j, "scrobbleEnabled", scrobbleEnabled);
@@ -249,6 +255,8 @@ void Settings::save() const {
         {"lyricsInDownloads", lyricsInDownloads},
         {"lyricsTranslate", lyricsTranslate},
         {"lyricsTranslateTo", lyricsTranslateTo},
+        {"lyricsTranslateProvider", lyricsTranslateProvider},
+        {"libreTranslateUrl", libreTranslateUrl},
         {"lyricsRomanize", lyricsRomanize},
         {"lyricsSources", lyricsSources},
         {"scrobbleEnabled", scrobbleEnabled},

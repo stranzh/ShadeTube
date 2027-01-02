@@ -3527,7 +3527,6 @@
   "SponsorBlock topluluk verisiyle müzik videolarındaki konuşma, sponsor ve tanıtım bölümleri çalarken otomatik atlanır; indirilen şarkılarda da. Hangi videoyu dinlediğin sunucuya gönderilmez.": "По данным сообщества SponsorBlock разговоры, спонсорские вставки и самореклама в музыкальных клипах автоматически пропускаются при воспроизведении, в том числе в скачанных треках. Какие видео ты слушаешь, на сервер не отправляется.",
   "Çevrimdışı dinleme ve senkron": "Прослушивание офлайн и синхронизация",
   "Senkronize sözler indirilen şarkıyla birlikte saklanır: internet olmadan da görünür.": "Синхронизированный текст сохраняется вместе со скачанным треком: его видно даже без интернета.",
-  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır.": "Кнопка «Перевод» в тексте песни показывает под каждой строкой её перевод на этот язык; если текст уже на этом языке, кнопки нет. Используется собственный перевод источника текста, если он есть, иначе Google Переводчик.",
   "Karıştırma açıkken çalan listeye uyan önerilen şarkılar her 3-4 şarkıda bir araya karışır ve \"Önerilen\" işaretiyle görünür. Karıştır düğmesine ikinci kez basarak da açılır. Öneriler YouTube Music şarkı radyolarından, ListenBrainz'in benzer sanatçılarından ve yerel dosyalarından gelir.": "При включённом перемешивании каждые 3–4 песни вставляются рекомендованные треки, подходящие к играющему списку, с пометкой «Рекомендуется». Второе нажатие кнопки перемешивания тоже включает эту функцию. Рекомендации берутся из радио по треку YouTube Music, похожих исполнителей ListenBrainz и ваших локальных файлов.",
   "Spotify verilerini seç": "Выбрать данные Spotify",
   "Spotify verileri (ZIP, JSON)": "Данные Spotify (ZIP, JSON)",
@@ -3648,5 +3647,17 @@
   "ÇALMA LİSTESİ · SPOTIFY": "ПЛЕЙЛИСТ · SPOTIFY",
   "ÇALMA LİSTESİ · TÜM KAYNAKLAR": "ПЛЕЙЛИСТ · ВСЕ ИСТОЧНИКИ",
   "Önce Spotify hesabını bağla.": "Сначала подключите аккаунт Spotify.",
-  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Сначала введите корректный Spotify Client ID (32 символа)."
+  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Сначала введите корректный Spotify Client ID (32 символа).",
+  "DeepL API anahtarı": "API-ключ DeepL",
+  "Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir.": "Google Translate, MyMemory и Lingva бесплатны и не требуют ключа. DeepL (бесплатный API-ключ) и LibreTranslate можно использовать со своим ключом или сервером.",
+  "Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır).": "Укажите адрес вашего сервера LibreTranslate (по умолчанию https://libretranslate.com/translate).",
+  "LibreTranslate API anahtarı": "API-ключ LibreTranslate",
+  "LibreTranslate adresi": "Адрес LibreTranslate",
+  "açık kaynak": "открытый исходный код",
+  "deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır.": "Вставьте ключ с deepl.com/your-account/keys. Бесплатные ключи (:fx) автоматически используют api-free.deepl.com; ключ хранится в зашифрованном виде.",
+  "Çeviri servisi": "Сервис перевода",
+  "ücretsiz, anahtarsız": "бесплатно, без ключа",
+  "İsteğe bağlı": "Необязательно",
+  "İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır.": "Необязательно; вставьте, если ваш сервер требует ключ. Хранится в зашифрованном виде.",
+  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır.": "Кнопка «Перевод» в тексте песни показывает перевод каждой строки ниже на этом языке; скрывается, если текст уже на нём. Использует собственный перевод источника, иначе выбранный сервис."
 }

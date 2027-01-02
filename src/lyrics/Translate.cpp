@@ -139,6 +139,154 @@ std::string googleRequest(const std::string& text, const std::string& target, co
     return r.body;
 }
 
+std::string upper(std::string_view s) {
+    std::string out(s);
+    for (char& c : out)
+        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    return out;
+}
+
+std::string deepLRequest(const std::string& apiKey, const std::vector<std::string>& texts, const std::string& target,
+                         const YoutubeExplode::CancellationToken& ct) {
+    const std::string key = std::string(trim(apiKey));
+    if (key.empty()) throw std::runtime_error("DeepL API key is missing");
+    const bool freeKey = key.size() >= 3 && key.compare(key.size() - 3, 3, ":fx") == 0;
+    const std::string url = freeKey ? "https://api-free.deepl.com/v2/translate" : "https://api.deepl.com/v2/translate";
+    json body{
+        {"text", texts},
+        {"target_lang", normalizeDeepLTarget(target)},
+    };
+    http::HttpRequest req;
+    req.method = "POST";
+    req.url = url;
+    req.headers = {
+        {"Authorization", "DeepL-Auth-Key " + key},
+        {"Content-Type", "application/json"},
+        {"Accept", "application/json"},
+    };
+    req.body = body.dump();
+    const auto r = http::send(std::move(req), ct);
+    if (!r.isSuccessStatusCode()) throw http::HttpError(r.statusCode, r.body, "DeepL HTTP " + std::to_string(r.statusCode));
+    return r.body;
+}
+
+std::string myMemoryRequest(const std::string& text, const std::string& target, const YoutubeExplode::CancellationToken& ct) {
+    const std::string pair = "autodetect|" + target;
+    const std::string url =
+        "https://api.mymemory.translated.net/get?q=" + http::urlEncode(text) + "&langpair=" + http::urlEncode(pair);
+    const auto r = http::get(url, {{"Accept", "application/json"}}, ct);
+    if (!r.isSuccessStatusCode()) throw http::HttpError(r.statusCode, r.body, "MyMemory HTTP " + std::to_string(r.statusCode));
+    return r.body;
+}
+
+std::string lingvaTarget(std::string_view target) {
+    const std::string t = lower(trim(target));
+    if (t == "zh-cn" || t == "zh-hans") return "zh";
+    if (t == "zh-tw" || t == "zh-hant") return "zh_HANT";
+    return std::string(trim(target));
+}
+
+std::string lingvaRequest(const std::string& text, const std::string& target, const YoutubeExplode::CancellationToken& ct) {
+    const std::string url = "https://lingva.ml/api/v1/auto/" + http::urlEncode(lingvaTarget(target)) + "/" + http::urlEncode(text);
+    const auto r = http::get(url, {{"Accept", "application/json"}}, ct);
+    if (!r.isSuccessStatusCode()) throw http::HttpError(r.statusCode, r.body, "Lingva HTTP " + std::to_string(r.statusCode));
+    return r.body;
+}
+
+std::string libreTranslateTarget(std::string_view target) {
+    const std::string t = lower(trim(target));
+    if (t == "zh-cn" || t == "zh-hans") return "zh";
+    if (t == "zh-tw" || t == "zh-hant") return "zt";
+    const size_t dash = t.find('-');
+    return dash == std::string::npos ? t : t.substr(0, dash);
+}
+
+std::string libreTranslateRequest(const std::string& endpoint, const std::string& apiKey, const std::string& text,
+                                  const std::string& target, const YoutubeExplode::CancellationToken& ct) {
+    json body{
+        {"q", text},
+        {"source", "auto"},
+        {"target", libreTranslateTarget(target)},
+        {"format", "text"},
+    };
+    const std::string key = std::string(trim(apiKey));
+    if (!key.empty()) body["api_key"] = key;
+    http::HttpRequest req;
+    req.method = "POST";
+    req.url = normalizeLibreTranslateUrl(endpoint);
+    req.headers = {{"Content-Type", "application/json"}, {"Accept", "application/json"}};
+    req.body = body.dump();
+    const auto r = http::send(std::move(req), ct);
+    if (!r.isSuccessStatusCode())
+        throw http::HttpError(r.statusCode, r.body, "LibreTranslate HTTP " + std::to_string(r.statusCode));
+    return r.body;
+}
+
+std::vector<std::string> cleanSingleLines(const std::vector<std::string>& texts) {
+    std::vector<std::string> clean;
+    clean.reserve(texts.size());
+    for (const auto& t : texts) {
+        std::string s = t;
+        std::replace(s.begin(), s.end(), '\n', ' ');
+        std::replace(s.begin(), s.end(), '\r', ' ');
+        clean.push_back(std::move(s));
+    }
+    return clean;
+}
+
+using ChunkTransport =
+    std::function<std::string(const std::string& text, const std::string& target, const YoutubeExplode::CancellationToken& ct)>;
+using ChunkParser = std::function<std::optional<std::pair<std::string, std::string>>(const std::string& body)>;
+
+bool translateRangeWith(const std::vector<std::string>& texts, size_t begin, size_t end, const std::string& target,
+                        const YoutubeExplode::CancellationToken& ct, const ChunkTransport& transport,
+                        const ChunkParser& parse, Translator::Result& out) {
+    std::string joined;
+    for (size_t i = begin; i < end; ++i) {
+        if (i > begin) joined += '\n';
+        joined += texts[i];
+    }
+    const auto parsed = parse(transport(joined, target, ct));
+    if (!parsed) return false;
+    if (out.sourceLanguage.empty()) out.sourceLanguage = parsed->second;
+    auto parts = splitNewlines(parsed->first);
+    if (parts.size() == end - begin) {
+        for (size_t i = begin; i < end; ++i) out.lines[i] = std::move(parts[i - begin]);
+        return true;
+    }
+    if (end - begin == 1) {
+        std::string merged;
+        for (const auto& p : parts) {
+            if (p.empty()) continue;
+            if (!merged.empty()) merged += ' ';
+            merged += p;
+        }
+        out.lines[begin] = std::move(merged);
+        return true;
+    }
+    const size_t mid = begin + (end - begin) / 2;
+    return translateRangeWith(texts, begin, mid, target, ct, transport, parse, out) &&
+           translateRangeWith(texts, mid, end, target, ct, transport, parse, out);
+}
+
+std::optional<Translator::Result> translateChunked(const char* provider, const std::vector<std::string>& texts,
+                                                   const std::string& target, size_t maxChunkBytes,
+                                                   const YoutubeExplode::CancellationToken& ct,
+                                                   const ChunkTransport& transport, const ChunkParser& parse) {
+    Translator::Result out;
+    out.lines.resize(texts.size());
+    if (texts.empty()) return out;
+    const auto clean = cleanSingleLines(texts);
+    try {
+        for (const auto& [b, e] : chunkLines(clean, maxChunkBytes))
+            if (!translateRangeWith(clean, b, e, target, ct, transport, parse, out)) return std::nullopt;
+    } catch (const std::exception& e) {
+        ST_LOG_WARN("lyrics", "{} translation failed: {}", provider, e.what());
+        return std::nullopt;
+    }
+    return out;
+}
+
 #ifndef _WIN32
 // Latin-script languages the app translates, told apart by their most frequent short words (lyrics are full of them).
 // Words shared by several languages count for each.
@@ -329,6 +477,84 @@ std::optional<std::pair<std::string, std::string>> parseGoogle(const std::string
     return std::pair{std::move(text), lang};
 }
 
+std::optional<std::pair<std::vector<std::string>, std::string>> parseDeepL(const std::string& body) {
+    const json j = json::parse(body, nullptr, false);
+    if (!j.is_object()) return std::nullopt;
+    const auto it = j.find("translations");
+    if (it == j.end() || !it->is_array()) return std::nullopt;
+    std::vector<std::string> lines;
+    std::string src;
+    lines.reserve(it->size());
+    for (const auto& entry : *it) {
+        if (!entry.is_object()) return std::nullopt;
+        const auto txt = entry.find("text");
+        if (txt == entry.end() || !txt->is_string()) return std::nullopt;
+        lines.push_back(txt->get<std::string>());
+        if (src.empty()) {
+            const auto d = entry.find("detected_source_language");
+            if (d != entry.end() && d->is_string()) src = lower(d->get<std::string>());
+        }
+    }
+    return std::pair{std::move(lines), std::move(src)};
+}
+
+std::optional<std::pair<std::string, std::string>> parseMyMemory(const std::string& body) {
+    const json j = json::parse(body, nullptr, false);
+    if (!j.is_object()) return std::nullopt;
+    if (const auto st = j.find("responseStatus"); st != j.end() && st->is_number_integer() && st->get<int>() != 200)
+        return std::nullopt;
+    const auto data = j.find("responseData");
+    if (data == j.end() || !data->is_object()) return std::nullopt;
+    const auto txt = data->find("translatedText");
+    if (txt == data->end() || !txt->is_string()) return std::nullopt;
+    std::string src;
+    if (const auto d = data->find("detectedLanguage"); d != data->end() && d->is_string()) src = lower(d->get<std::string>());
+    return std::pair{txt->get<std::string>(), std::move(src)};
+}
+
+std::optional<std::pair<std::string, std::string>> parseLingva(const std::string& body) {
+    const json j = json::parse(body, nullptr, false);
+    if (!j.is_object()) return std::nullopt;
+    const auto txt = j.find("translation");
+    if (txt == j.end() || !txt->is_string()) return std::nullopt;
+    std::string src;
+    if (const auto info = j.find("info"); info != j.end() && info->is_object()) {
+        if (const auto d = info->find("detectedSource"); d != info->end() && d->is_string()) src = lower(d->get<std::string>());
+    }
+    return std::pair{txt->get<std::string>(), std::move(src)};
+}
+
+std::optional<std::pair<std::string, std::string>> parseLibreTranslate(const std::string& body) {
+    const json j = json::parse(body, nullptr, false);
+    if (!j.is_object()) return std::nullopt;
+    const auto txt = j.find("translatedText");
+    if (txt == j.end() || !txt->is_string()) return std::nullopt;
+    std::string src;
+    if (const auto det = j.find("detectedLanguage"); det != j.end() && det->is_object()) {
+        if (const auto lang = det->find("language"); lang != det->end() && lang->is_string()) src = lower(lang->get<std::string>());
+    }
+    return std::pair{txt->get<std::string>(), std::move(src)};
+}
+
+std::string normalizeDeepLTarget(std::string_view target) {
+    std::string t = lower(trim(target));
+    std::replace(t.begin(), t.end(), '_', '-');
+    if (t == "en") return "EN";
+    if (t == "pt" || t == "pt-br") return "PT-BR";
+    if (t == "pt-pt") return "PT-PT";
+    if (t == "zh" || t == "zh-cn" || t == "zh-hans") return "ZH-HANS";
+    if (t == "zh-tw" || t == "zh-hk" || t == "zh-hant") return "ZH-HANT";
+    return upper(t);
+}
+
+std::string normalizeLibreTranslateUrl(std::string_view raw) {
+    std::string u = std::string(trim(raw));
+    if (u.empty()) return kDefaultLibreTranslateUrl;
+    while (!u.empty() && u.back() == '/') u.pop_back();
+    if (u.size() < 10 || u.compare(u.size() - 10, 10, "/translate") != 0) u += "/translate";
+    return u;
+}
+
 std::vector<std::pair<size_t, size_t>> chunkLines(const std::vector<std::string>& texts, size_t maxBytes) {
     std::vector<std::pair<size_t, size_t>> out;
     size_t begin = 0, bytes = 0;
@@ -364,60 +590,93 @@ GoogleTranslator::GoogleTranslator(Transport transport) : transport_(transport ?
 
 bool GoogleTranslator::translateRange(const std::vector<std::string>& texts, size_t begin, size_t end,
                                       const std::string& target, const YoutubeExplode::CancellationToken& ct, Result& out) {
-    std::string joined;
-    for (size_t i = begin; i < end; ++i) {
-        if (i > begin) joined += '\n';
-        joined += texts[i];
-    }
-    const auto parsed = parseGoogle(transport_(joined, target, ct));
-    if (!parsed) return false;
-    if (out.sourceLanguage.empty()) out.sourceLanguage = parsed->second;
-    auto parts = splitNewlines(parsed->first);
-    if (parts.size() == end - begin) {
-        for (size_t i = begin; i < end; ++i) out.lines[i] = std::move(parts[i - begin]);
-        return true;
-    }
-    if (end - begin == 1) {   // one line came back as several: keep it as one
-        std::string merged;
-        for (const auto& p : parts) {
-            if (p.empty()) continue;
-            if (!merged.empty()) merged += ' ';
-            merged += p;
-        }
-        out.lines[begin] = std::move(merged);
-        return true;
-    }
-    const size_t mid = begin + (end - begin) / 2;
-    return translateRange(texts, begin, mid, target, ct, out) && translateRange(texts, mid, end, target, ct, out);
+    return translateRangeWith(texts, begin, end, target, ct, transport_, parseGoogle, out);
 }
 
 std::optional<Translator::Result> GoogleTranslator::translate(const std::vector<std::string>& texts, const std::string& target,
                                                               const YoutubeExplode::CancellationToken& ct) {
+    return translateChunked(kTranslatorGoogle, texts, target, kMaxChunkBytes, ct, transport_, parseGoogle);
+}
+
+// ---- DeepL -----------------------------------------------------------------------------------------------------
+
+DeepLTranslator::DeepLTranslator(std::string apiKey, Transport transport)
+    : apiKey_(std::move(apiKey)),
+      transport_(transport ? std::move(transport) : [key = apiKey_](const std::vector<std::string>& texts,
+                                                                    const std::string& target,
+                                                                    const YoutubeExplode::CancellationToken& ct) {
+          return deepLRequest(key, texts, target, ct);
+      }) {}
+
+std::optional<Translator::Result> DeepLTranslator::translate(const std::vector<std::string>& texts, const std::string& target,
+                                                             const YoutubeExplode::CancellationToken& ct) {
     Result out;
-    out.lines.resize(texts.size());
+    out.lines.reserve(texts.size());
     if (texts.empty()) return out;
-    // Lines carry no newlines of their own: those separate them in the request.
-    std::vector<std::string> clean;
-    clean.reserve(texts.size());
-    for (const auto& t : texts) {
-        std::string s = t;
-        std::replace(s.begin(), s.end(), '\n', ' ');
-        std::replace(s.begin(), s.end(), '\r', ' ');
-        clean.push_back(std::move(s));
-    }
+    const auto clean = cleanSingleLines(texts);
     try {
-        for (const auto& [b, e] : chunkLines(clean, kMaxChunkBytes))
-            if (!translateRange(clean, b, e, target, ct, out)) return std::nullopt;
+        size_t i = 0;
+        while (i < clean.size()) {
+            std::vector<std::string> batch;
+            size_t bytes = 0;
+            while (i < clean.size() && batch.size() < kMaxChunkLines) {
+                const size_t next = bytes + clean[i].size();
+                if (!batch.empty() && next > kMaxChunkBytes) break;
+                batch.push_back(clean[i]);
+                bytes = next;
+                ++i;
+            }
+            const auto parsed = parseDeepL(transport_(batch, target, ct));
+            if (!parsed || parsed->first.size() != batch.size()) return std::nullopt;
+            if (out.sourceLanguage.empty()) out.sourceLanguage = parsed->second;
+            for (auto& line : parsed->first) out.lines.push_back(std::string(trim(line)));
+        }
     } catch (const std::exception& e) {
-        ST_LOG_WARN("lyrics", "translation failed: {}", e.what());
+        ST_LOG_WARN("lyrics", "deepl translation failed: {}", e.what());
         return std::nullopt;
     }
     return out;
 }
 
+// ---- MyMemory --------------------------------------------------------------------------------------------------
+
+MyMemoryTranslator::MyMemoryTranslator(Transport transport) : transport_(transport ? std::move(transport) : myMemoryRequest) {}
+
+std::optional<Translator::Result> MyMemoryTranslator::translate(const std::vector<std::string>& texts, const std::string& target,
+                                                                const YoutubeExplode::CancellationToken& ct) {
+    return translateChunked(kTranslatorMyMemory, texts, target, kMaxChunkBytes, ct, transport_, parseMyMemory);
+}
+
+// ---- Lingva ----------------------------------------------------------------------------------------------------
+
+LingvaTranslator::LingvaTranslator(Transport transport) : transport_(transport ? std::move(transport) : lingvaRequest) {}
+
+std::optional<Translator::Result> LingvaTranslator::translate(const std::vector<std::string>& texts, const std::string& target,
+                                                              const YoutubeExplode::CancellationToken& ct) {
+    return translateChunked(kTranslatorLingva, texts, target, kMaxChunkBytes, ct, transport_, parseLingva);
+}
+
+// ---- LibreTranslate --------------------------------------------------------------------------------------------
+
+LibreTranslateTranslator::LibreTranslateTranslator(std::string endpoint, std::string apiKey, Transport transport)
+    : endpoint_(normalizeLibreTranslateUrl(endpoint)),
+      apiKey_(std::move(apiKey)),
+      transport_(transport ? std::move(transport)
+                           : [ep = endpoint_, key = apiKey_](const std::string& text, const std::string& target,
+                                                             const YoutubeExplode::CancellationToken& ct) {
+                                 return libreTranslateRequest(ep, key, text, target, ct);
+                             }) {}
+
+std::optional<Translator::Result> LibreTranslateTranslator::translate(const std::vector<std::string>& texts,
+                                                                      const std::string& target,
+                                                                      const YoutubeExplode::CancellationToken& ct) {
+    return translateChunked(kTranslatorLibreTranslate, texts, target, kMaxChunkBytes, ct, transport_, parseLibreTranslate);
+}
+
 // ---- Translating lyrics ----------------------------------------------------------------------------------------
 
-std::optional<Translation> cachedTranslation(const Lyrics& l, const std::string& cacheKey, const std::string& target) {
+std::optional<Translation> cachedTranslation(const Lyrics& l, const std::string& cacheKey, const std::string& target,
+                                             std::string_view provider) {
     const fs::path p = cachePath(cacheKey, target);
     if (p.empty()) return std::nullopt;
     std::ifstream f(p, std::ios::binary);
@@ -432,6 +691,7 @@ std::optional<Translation> cachedTranslation(const Lyrics& l, const std::string&
     t.sourceLanguage = j.value("src", std::string());
     t.provider = j.value("provider", std::string());
     t.sameLanguage = j.value("same", false);
+    if (!provider.empty() && !t.sameLanguage && t.provider != provider) return std::nullopt;
     if (auto it = j.find("lines"); it != j.end() && it->is_array())
         for (const auto& x : *it) t.lines.push_back(x.is_string() ? x.get<std::string>() : std::string());
     if (!t.sameLanguage && t.lines.size() != l.lines.size()) return std::nullopt;
@@ -456,7 +716,7 @@ std::optional<Translation> translate(const Lyrics& l, const std::string& cacheKe
             if (!translatable(l.lines[i].text) || sameText(t.lines[i], l.lines[i].text)) t.lines[i].clear();
         return t;
     }
-    if (auto cached = cachedTranslation(l, cacheKey, target)) return cached;
+    if (auto cached = cachedTranslation(l, cacheKey, target, translator.name())) return cached;
 
     std::vector<size_t> index;
     std::vector<std::string> texts;

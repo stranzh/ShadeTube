@@ -934,14 +934,14 @@ private:
 
     // "Dil": a menu of the UI languages ("" = Windows' display language). The running language never changes; when
     // the choice differs from it, a second row offers "Yeniden başlat".
-    // The language of the lyrics translation ("Çeviri" in Now Playing and the full-screen lyrics). Applies at once:
-    // the lyrics views follow it as they paint.
+    // The language and provider of the lyrics translation ("Çeviri" in Now Playing and the full-screen lyrics). Applies
+    // at once: the lyrics views follow it as they paint.
     void buildLyricsTranslationRow(ui::Column* c) {
         const std::string chosen = Settings::get().lyricsTranslateTo;
         auto* row = c->add<SettingRow>(
             tr(L"Söz çevirisi dili"),
             tr(L"Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu "
-               L"dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır."));
+               L"dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır."));
         auto* pick = row->control<Button>(200.f, ButtonKind::Secondary,
                                           chosen.empty() ? tr(L"Arayüz dili") : lyricsTranslationLanguageName(chosen),
                                           "chevron-down");
@@ -968,6 +968,87 @@ private:
             const gfx::Rect r = pick->toWindow(pick->rect());
             ui::Menu::open(ctx().window, {r.x, r.bottom() + 4}, std::move(items));
         };
+
+        const std::string provider = lyricsTranslationProvider();
+        auto* provRow = c->add<SettingRow>(
+            tr(L"Çeviri servisi"),
+            tr(L"Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve "
+               L"LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir."));
+        auto* provPick = provRow->control<Button>(200.f, ButtonKind::Secondary,
+                                                  lyricsTranslationProviderName(provider), "chevron-down");
+        provPick->setDropdown(true);
+        provPick->onClick = [this, provPick] {
+            const std::string cur = lyricsTranslationProvider();
+            auto choose = [this](std::string id) {
+                return [this, id] {
+                    Settings::get().lyricsTranslateProvider = id;
+                    Settings::get().markDirty();
+                    rebuilder()();
+                };
+            };
+            static constexpr const char* kProviders[] = {
+                lyrics::kTranslatorGoogle,
+                lyrics::kTranslatorDeepL,
+                lyrics::kTranslatorMyMemory,
+                lyrics::kTranslatorLingva,
+                lyrics::kTranslatorLibreTranslate,
+            };
+            std::vector<ui::MenuItem> items;
+            for (const char* id : kProviders) {
+                std::wstring label = lyricsTranslationProviderName(id);
+                if (std::string_view(id) == lyrics::kTranslatorGoogle) label += L" (" + std::wstring(tr(L"ücretsiz, anahtarsız")) + L")";
+                else if (std::string_view(id) == lyrics::kTranslatorMyMemory) label += L" (" + std::wstring(tr(L"ücretsiz, anahtarsız")) + L")";
+                else if (std::string_view(id) == lyrics::kTranslatorLingva) label += L" (" + std::wstring(tr(L"ücretsiz, anahtarsız")) + L")";
+                else if (std::string_view(id) == lyrics::kTranslatorDeepL) label += L" (" + std::wstring(tr(L"API anahtarı")) + L")";
+                else if (std::string_view(id) == lyrics::kTranslatorLibreTranslate) label += L" (" + std::wstring(tr(L"açık kaynak")) + L")";
+                ui::MenuItem it{std::move(label), "", L"", choose(id)};
+                it.checked = cur == id;
+                items.push_back(std::move(it));
+            }
+            const gfx::Rect r = provPick->toWindow(provPick->rect());
+            ui::Menu::open(ctx().window, {r.x, r.bottom() + 4}, std::move(items));
+        };
+
+        if (provider == lyrics::kTranslatorDeepL) {
+            auto* keyRow = c->add<SettingRow>(
+                tr(L"DeepL API anahtarı"),
+                tr(L"deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak "
+                   L"api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır."));
+            auto* box = keyRow->control<ui::TextBox>(320.f, ui::TextBox::Look::Field, L"DeepL API Key");
+            box->setMasked(true);
+            box->setText(toWide(translatorApiKey(lyrics::kTranslatorDeepL)));
+            auto save = [box] { setTranslatorApiKey(lyrics::kTranslatorDeepL, toUtf8(box->text())); };
+            box->onChange = [save](const std::wstring&) { save(); };
+            box->onSubmit = [save](const std::wstring&) { save(); };
+            box->onBlur = save;
+        } else if (provider == lyrics::kTranslatorLibreTranslate) {
+            auto* urlRow = c->add<SettingRow>(
+                tr(L"LibreTranslate adresi"),
+                tr(L"Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır)."));
+            auto* urlBox = urlRow->control<ui::TextBox>(320.f, ui::TextBox::Look::Field, L"https://libretranslate.com/translate");
+            urlBox->setText(toWide(Settings::get().libreTranslateUrl));
+            auto saveUrl = [urlBox] {
+                const std::string val = toUtf8(urlBox->text());
+                if (val != Settings::get().libreTranslateUrl) {
+                    Settings::get().libreTranslateUrl = val;
+                    Settings::get().markDirty();
+                }
+            };
+            urlBox->onChange = [saveUrl](const std::wstring&) { saveUrl(); };
+            urlBox->onSubmit = [saveUrl](const std::wstring&) { saveUrl(); };
+            urlBox->onBlur = saveUrl;
+
+            auto* keyRow = c->add<SettingRow>(
+                tr(L"LibreTranslate API anahtarı"),
+                tr(L"İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır."));
+            auto* keyBox = keyRow->control<ui::TextBox>(320.f, ui::TextBox::Look::Field, tr(L"İsteğe bağlı"));
+            keyBox->setMasked(true);
+            keyBox->setText(toWide(translatorApiKey(lyrics::kTranslatorLibreTranslate)));
+            auto saveKey = [keyBox] { setTranslatorApiKey(lyrics::kTranslatorLibreTranslate, toUtf8(keyBox->text())); };
+            keyBox->onChange = [saveKey](const std::wstring&) { saveKey(); };
+            keyBox->onSubmit = [saveKey](const std::wstring&) { saveKey(); };
+            keyBox->onBlur = saveKey;
+        }
     }
 
     void buildLanguageRow(ui::Column* c) {

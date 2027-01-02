@@ -86,6 +86,9 @@ struct Settings {
     bool lyricsInDownloads = true;       // downloads: the synced lyrics as a .lrc next to the file (offline lyrics)
     bool lyricsTranslate = false;        // the lyrics views' "Çeviri": each line's translation shown under it
     std::string lyricsTranslateTo;       // the language it translates into; "" = the UI language
+    // "google" | "deepl" | "mymemory" | "lingva" | "libretranslate" (API keys live encrypted in translators.dat)
+    std::string lyricsTranslateProvider = "google";
+    std::string libreTranslateUrl;       // custom LibreTranslate endpoint; "" = https://libretranslate.com/translate
     bool lyricsRomanize = false;         // "Romanizasyon": Japanese / Korean / Cyrillic lines in Latin letters under them
     // The online lyrics sources in the order they are asked, "-" before a source switched off ("betterlyrics,apple,
     // lrclib,kugou,-netease"); "" = the default order (lyrics/WordSources parseSourceOrder).

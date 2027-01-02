@@ -3259,7 +3259,6 @@
   "SponsorBlock topluluk verisiyle müzik videolarındaki konuşma, sponsor ve tanıtım bölümleri çalarken otomatik atlanır; indirilen şarkılarda da. Hangi videoyu dinlediğin sunucuya gönderilmez.": "Grâce aux données de la communauté SponsorBlock, les passages parlés, sponsorisés et promotionnels des clips sont sautés automatiquement à la lecture, y compris dans les titres téléchargés. La vidéo que tu écoutes n'est pas envoyée au serveur.",
   "Çevrimdışı dinleme ve senkron": "Écoute hors connexion et synchronisation",
   "Senkronize sözler indirilen şarkıyla birlikte saklanır: internet olmadan da görünür.": "Les paroles synchronisées sont enregistrées avec le titre téléchargé : elles s'affichent même sans Internet.",
-  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır.": "Le bouton Traduction des paroles affiche sous chaque ligne sa traduction dans cette langue ; il n'apparaît pas si les paroles sont déjà dans cette langue. La traduction propre à la source des paroles est utilisée quand elle existe, sinon Google Traduction.",
   "Karıştırma açıkken çalan listeye uyan önerilen şarkılar her 3-4 şarkıda bir araya karışır ve \"Önerilen\" işaretiyle görünür. Karıştır düğmesine ikinci kez basarak da açılır. Öneriler YouTube Music şarkı radyolarından, ListenBrainz'in benzer sanatçılarından ve yerel dosyalarından gelir.": "Quand la lecture aléatoire est active, des titres recommandés assortis à la liste en cours s'intercalent tous les 3 à 4 titres, marqués « Recommandé ». Un second appui sur le bouton aléatoire l'active aussi. Les recommandations viennent des radios de titres YouTube Music, des artistes similaires de ListenBrainz et de tes fichiers locaux.",
   "Spotify verilerini seç": "Choisir les données Spotify",
   "Spotify verileri (ZIP, JSON)": "Données Spotify (ZIP, JSON)",
@@ -3364,5 +3363,17 @@
   "ÇALMA LİSTESİ · SPOTIFY": "PLAYLIST · SPOTIFY",
   "ÇALMA LİSTESİ · TÜM KAYNAKLAR": "PLAYLIST · TOUTES LES SOURCES",
   "Önce Spotify hesabını bağla.": "Connectez d'abord votre compte Spotify.",
-  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Saisissez d'abord un Client ID Spotify valide (32 caractères)."
+  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Saisissez d'abord un Client ID Spotify valide (32 caractères).",
+  "DeepL API anahtarı": "Clé API DeepL",
+  "Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir.": "Google Translate, MyMemory et Lingva sont gratuits et sans clé. DeepL (clé API gratuite) et LibreTranslate peuvent être utilisés avec votre propre clé ou serveur.",
+  "Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır).": "Saisissez l'URL de votre serveur LibreTranslate (par défaut https://libretranslate.com/translate).",
+  "LibreTranslate API anahtarı": "Clé API LibreTranslate",
+  "LibreTranslate adresi": "URL LibreTranslate",
+  "açık kaynak": "open source",
+  "deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır.": "Collez votre clé depuis deepl.com/your-account/keys. Le forfait gratuit (:fx) utilise automatiquement api-free.deepl.com ; la clé est stockée chiffrée sur cet ordinateur.",
+  "Çeviri servisi": "Service de traduction",
+  "ücretsiz, anahtarsız": "gratuit, sans clé",
+  "İsteğe bağlı": "Optionnel",
+  "İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır.": "Optionnel ; collez-la ici si votre serveur exige une clé. Stockée chiffrée sur cet ordinateur.",
+  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır.": "Le bouton Traduire dans les paroles affiche la traduction de chaque ligne en dessous dans cette langue ; masqué si les paroles y sont déjà. Utilise la traduction de la source si disponible, sinon le service choisi."
 }

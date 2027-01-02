@@ -23,11 +23,17 @@
 namespace st::lyrics {
 
 inline constexpr const char* kTranslatorGoogle = "google";
+inline constexpr const char* kTranslatorDeepL = "deepl";
+inline constexpr const char* kTranslatorMyMemory = "mymemory";
+inline constexpr const char* kTranslatorLingva = "lingva";
+inline constexpr const char* kTranslatorLibreTranslate = "libretranslate";
+
+inline constexpr const char* kDefaultLibreTranslateUrl = "https://libretranslate.com/translate";
 
 struct Translation {
     std::string target;               // the language asked for ("en")
     std::string sourceLanguage;       // the lyrics' language as the provider saw it ("tr"; "" = unknown)
-    std::string provider;             // the lyrics' source (kSourceApple...) / kTranslatorGoogle
+    std::string provider;             // the lyrics' source (kSourceApple...) / kTranslator*
     bool sameLanguage = false;        // the lyrics already are in `target`: nothing to show
     std::vector<std::string> lines;   // aligned with Lyrics::lines; "" = nothing under that line (empty when sameLanguage)
 };
@@ -66,13 +72,79 @@ private:
     Transport transport_;
 };
 
+// DeepL REST API v2: free-tier keys end with ":fx" (api-free.deepl.com), paid keys use api.deepl.com.
+// Sends a JSON array of lines so line alignment is preserved without newline splitting.
+class DeepLTranslator : public Translator {
+public:
+    using Transport = std::function<std::string(const std::vector<std::string>& texts, const std::string& target,
+                                                const YoutubeExplode::CancellationToken& ct)>;
+    explicit DeepLTranslator(std::string apiKey, Transport transport = {});
+    const char* name() const override { return kTranslatorDeepL; }
+    std::optional<Result> translate(const std::vector<std::string>& texts, const std::string& target,
+                                    const YoutubeExplode::CancellationToken& ct) override;
+    static constexpr size_t kMaxChunkBytes = 12000;
+    static constexpr size_t kMaxChunkLines = 50;
+
+private:
+    std::string apiKey_;
+    Transport transport_;
+};
+
+// MyMemory public API (api.mymemory.translated.net/get): free, no API key required. Small per-request limit (~500 bytes).
+class MyMemoryTranslator : public Translator {
+public:
+    using Transport = std::function<std::string(const std::string& text, const std::string& target,
+                                                const YoutubeExplode::CancellationToken& ct)>;
+    explicit MyMemoryTranslator(Transport transport = {});
+    const char* name() const override { return kTranslatorMyMemory; }
+    std::optional<Result> translate(const std::vector<std::string>& texts, const std::string& target,
+                                    const YoutubeExplode::CancellationToken& ct) override;
+    static constexpr size_t kMaxChunkBytes = 450;
+
+private:
+    Transport transport_;
+};
+
+// Lingva Translate (lingva.ml/api/v1/auto/<target>/<text>): free, open-source frontend, no API key required.
+class LingvaTranslator : public Translator {
+public:
+    using Transport = std::function<std::string(const std::string& text, const std::string& target,
+                                                const YoutubeExplode::CancellationToken& ct)>;
+    explicit LingvaTranslator(Transport transport = {});
+    const char* name() const override { return kTranslatorLingva; }
+    std::optional<Result> translate(const std::vector<std::string>& texts, const std::string& target,
+                                    const YoutubeExplode::CancellationToken& ct) override;
+    static constexpr size_t kMaxChunkBytes = 1200;
+
+private:
+    Transport transport_;
+};
+
+// LibreTranslate REST API (self-hostable open source; default https://libretranslate.com/translate, optional API key).
+class LibreTranslateTranslator : public Translator {
+public:
+    using Transport = std::function<std::string(const std::string& text, const std::string& target,
+                                                const YoutubeExplode::CancellationToken& ct)>;
+    explicit LibreTranslateTranslator(std::string endpoint = {}, std::string apiKey = {}, Transport transport = {});
+    const char* name() const override { return kTranslatorLibreTranslate; }
+    std::optional<Result> translate(const std::vector<std::string>& texts, const std::string& target,
+                                    const YoutubeExplode::CancellationToken& ct) override;
+    static constexpr size_t kMaxChunkBytes = 2500;
+
+private:
+    std::string endpoint_;
+    std::string apiKey_;
+    Transport transport_;
+};
+
 // Translates `l` into `target` for the track `cacheKey` ("" = no cache): the cached result when it still fits these
 // lyrics, else the lyrics' own translation, else `translator` (lines that are empty, a "♪", or come back unchanged stay
 // ""). nullopt when the translator failed. The result is cached (a translator's answer, "same language" included).
 std::optional<Translation> translate(const Lyrics& l, const std::string& cacheKey, const std::string& target,
                                      Translator& translator, const YoutubeExplode::CancellationToken& ct = {});
-// Only the cached result (nullopt = none, or written for other lyrics).
-std::optional<Translation> cachedTranslation(const Lyrics& l, const std::string& cacheKey, const std::string& target);
+// Only the cached result (nullopt = none, written for other lyrics, or from a different provider when `provider` is set).
+std::optional<Translation> cachedTranslation(const Lyrics& l, const std::string& cacheKey, const std::string& target,
+                                             std::string_view provider = {});
 
 // The lyrics' language: the source's own word (Lyrics::language), else Windows' offline language detection (Extended
 // Linguistic Services) over the text. "" when unknown.
@@ -97,6 +169,18 @@ std::span<const TargetLanguage> targetLanguages();
 // Google's answer: [[["translated\n","source\n",...],...],null,"tr",...] -> the translated pieces joined, and the
 // detected source language ([2]). nullopt when the body isn't that shape.
 std::optional<std::pair<std::string, std::string>> parseGoogle(const std::string& body);
+// DeepL's answer: {"translations":[{"detected_source_language":"EN","text":"..."},...]} -> (lines, sourceLang).
+std::optional<std::pair<std::vector<std::string>, std::string>> parseDeepL(const std::string& body);
+// MyMemory's answer: {"responseData":{"translatedText":"..."},"responseStatus":200} -> (text, "").
+std::optional<std::pair<std::string, std::string>> parseMyMemory(const std::string& body);
+// Lingva's answer: {"translation":"..."} -> (text, "").
+std::optional<std::pair<std::string, std::string>> parseLingva(const std::string& body);
+// LibreTranslate's answer: {"translatedText":"...","detectedLanguage":{"language":"tr"}} -> (text, sourceLang).
+std::optional<std::pair<std::string, std::string>> parseLibreTranslate(const std::string& body);
+// Maps app language codes ("en", "pt", "zh-CN", "zh-TW"...) to DeepL target_lang codes.
+std::string normalizeDeepLTarget(std::string_view target);
+// Ensures LibreTranslate endpoint ends with /translate (defaults to kDefaultLibreTranslateUrl when empty).
+std::string normalizeLibreTranslateUrl(std::string_view raw);
 // [begin, end) ranges of `texts` whose lengths (+1 for each joining newline) stay within `maxBytes`; a single longer
 // text gets a range of its own.
 std::vector<std::pair<size_t, size_t>> chunkLines(const std::vector<std::string>& texts, size_t maxBytes);

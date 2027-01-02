@@ -3259,7 +3259,6 @@
   "SponsorBlock topluluk verisiyle müzik videolarındaki konuşma, sponsor ve tanıtım bölümleri çalarken otomatik atlanır; indirilen şarkılarda da. Hangi videoyu dinlediğin sunucuya gönderilmez.": "Com os dados da comunidade do SponsorBlock, trechos de fala, patrocínio e autopromoção nos clipes são pulados automaticamente durante a reprodução, também nas músicas baixadas. O servidor não fica sabendo qual vídeo você ouve.",
   "Çevrimdışı dinleme ve senkron": "Ouvir offline e sincronização",
   "Senkronize sözler indirilen şarkıyla birlikte saklanır: internet olmadan da görünür.": "A letra sincronizada é salva junto com a música baixada: aparece mesmo sem internet.",
-  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır.": "O botão Tradução nas letras mostra abaixo de cada linha a tradução para este idioma; ele não aparece se a letra já estiver neste idioma. Usa a tradução da própria fonte da letra quando houver, senão o Google Tradutor.",
   "Karıştırma açıkken çalan listeye uyan önerilen şarkılar her 3-4 şarkıda bir araya karışır ve \"Önerilen\" işaretiyle görünür. Karıştır düğmesine ikinci kez basarak da açılır. Öneriler YouTube Music şarkı radyolarından, ListenBrainz'in benzer sanatçılarından ve yerel dosyalarından gelir.": "Com a ordem aleatória ativada, músicas recomendadas que combinam com a lista tocando entram a cada 3–4 músicas, marcadas como \"Recomendada\". Apertar o botão de ordem aleatória uma segunda vez também ativa. As recomendações vêm das rádios de músicas do YouTube Music, dos artistas semelhantes do ListenBrainz e dos seus arquivos locais.",
   "Spotify verilerini seç": "Escolher os dados do Spotify",
   "Spotify verileri (ZIP, JSON)": "Dados do Spotify (ZIP, JSON)",
@@ -3364,5 +3363,17 @@
   "ÇALMA LİSTESİ · SPOTIFY": "PLAYLIST · SPOTIFY",
   "ÇALMA LİSTESİ · TÜM KAYNAKLAR": "PLAYLIST · TODAS AS FONTES",
   "Önce Spotify hesabını bağla.": "Conecte sua conta do Spotify primeiro.",
-  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Insira primeiro um Client ID do Spotify válido (32 caracteres)."
+  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Insira primeiro um Client ID do Spotify válido (32 caracteres).",
+  "DeepL API anahtarı": "Chave de API do DeepL",
+  "Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir.": "Google Translate, MyMemory e Lingva são gratuitos e não exigem chave. DeepL (chave API gratuita) e LibreTranslate podem ser usados opcionalmente com sua própria chave ou servidor.",
+  "Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır).": "Informe a URL do seu servidor LibreTranslate (padrão https://libretranslate.com/translate se vazio).",
+  "LibreTranslate API anahtarı": "Chave de API do LibreTranslate",
+  "LibreTranslate adresi": "URL do LibreTranslate",
+  "açık kaynak": "código aberto",
+  "deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır.": "Cole sua chave de deepl.com/your-account/keys. Chaves gratuitas (:fx) usam automaticamente api-free.deepl.com; a chave é salva criptografada neste computador.",
+  "Çeviri servisi": "Provedor de tradução",
+  "ücretsiz, anahtarsız": "grátis, sem chave",
+  "İsteğe bağlı": "Opcional",
+  "İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır.": "Opcional; cole aqui se seu servidor exigir uma chave. Salva criptografada neste computador.",
+  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır.": "O botão Traduzir nas letras mostra a tradução de cada linha abaixo neste idioma; oculto se já estiver nele. Usa a tradução própria da fonte quando disponível, senão o provedor selecionado."
 }

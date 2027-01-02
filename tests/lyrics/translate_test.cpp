@@ -305,6 +305,76 @@ static void testLive() {
     CHECK(r->lines[2].find("tomorrow") != std::string::npos);
 }
 
+static void testProviders() {
+    std::printf("providers\n");
+    // Parsers
+    auto dl = lyrics::parseDeepL(R"({"translations":[{"detected_source_language":"TR","text":"I love you"},{"detected_source_language":"TR","text":"Long night"}]})");
+    CHECK(dl && dl->second == "tr" && dl->first.size() == 2 && dl->first[0] == "I love you" && dl->first[1] == "Long night");
+    CHECK(!lyrics::parseDeepL("{}"));
+    CHECK(!lyrics::parseDeepL(R"({"translations":[123]})"));
+
+    auto mm = lyrics::parseMyMemory(R"({"responseData":{"translatedText":"Hello\nWorld"},"responseStatus":200})");
+    CHECK(mm && mm->first == "Hello\nWorld");
+    CHECK(!lyrics::parseMyMemory(R"({"responseData":{"translatedText":"err"},"responseStatus":429})"));
+
+    auto lv = lyrics::parseLingva(R"({"translation":"Hallo","info":{"detectedSource":"en"}})");
+    CHECK(lv && lv->first == "Hallo" && lv->second == "en");
+    CHECK(!lyrics::parseLingva("{}"));
+
+    auto lt = lyrics::parseLibreTranslate(R"({"translatedText":"Bonjour","detectedLanguage":{"language":"en"}})");
+    CHECK(lt && lt->first == "Bonjour" && lt->second == "en");
+    CHECK(!lyrics::parseLibreTranslate("{}"));
+
+    // Normalizers
+    CHECK(lyrics::normalizeDeepLTarget("en") == "EN");
+    CHECK(lyrics::normalizeDeepLTarget("pt") == "PT-BR");
+    CHECK(lyrics::normalizeDeepLTarget("zh-CN") == "ZH-HANS");
+    CHECK(lyrics::normalizeDeepLTarget("zh-TW") == "ZH-HANT");
+    CHECK(lyrics::normalizeDeepLTarget("uk") == "UK");
+    CHECK(lyrics::normalizeLibreTranslateUrl("") == lyrics::kDefaultLibreTranslateUrl);
+    CHECK(lyrics::normalizeLibreTranslateUrl("https://lt.example.com/") == "https://lt.example.com/translate");
+    CHECK(lyrics::normalizeLibreTranslateUrl("https://lt.example.com/translate") == "https://lt.example.com/translate");
+
+    // DeepL translator end-to-end + provider cache invalidation
+    int dlCalls = 0;
+    lyrics::DeepLTranslator deepl("dummy:fx", [&](const std::vector<std::string>& texts, const std::string&, const YoutubeExplode::CancellationToken&) {
+        ++dlCalls;
+        std::string out = R"({"translations":[)";
+        for (size_t i = 0; i < texts.size(); ++i) {
+            if (i) out += ",";
+            out += R"({"detected_source_language":"TR","text":"DL:)" + texts[i] + R"("})";
+        }
+        return out + "]}";
+    });
+    const auto l = song({"Bir", "İki"});
+    auto r1 = lyrics::translate(l, "track:prov", "en", deepl);
+    CHECK(r1 && r1->provider == lyrics::kTranslatorDeepL && dlCalls == 1 && r1->lines[0] == "DL:Bir");
+    CHECK(lyrics::cachedTranslation(l, "track:prov", "en", lyrics::kTranslatorDeepL).has_value());
+    CHECK(!lyrics::cachedTranslation(l, "track:prov", "en", lyrics::kTranslatorGoogle).has_value());
+    // Same provider hits cache.
+    auto r2 = lyrics::translate(l, "track:prov", "en", deepl);
+    CHECK(r2 && dlCalls == 1);
+
+    // Switching to Lingva misses the DeepL cache and writes a Lingva result.
+    int lvCalls = 0;
+    lyrics::LingvaTranslator lingva([&](const std::string& text, const std::string&, const YoutubeExplode::CancellationToken&) {
+        ++lvCalls;
+        std::string tr;
+        size_t start = 0;
+        for (size_t i = 0; i <= text.size(); ++i) {
+            if (i == text.size() || text[i] == '\n') {
+                if (!tr.empty()) tr += "\\n";
+                tr += "LV:" + text.substr(start, i - start);
+                start = i + 1;
+            }
+        }
+        return R"({"translation":")" + tr + R"("})";
+    });
+    auto r3 = lyrics::translate(l, "track:prov", "en", lingva);
+    CHECK(r3 && r3->provider == lyrics::kTranslatorLingva && lvCalls == 1 && r3->lines[0] == "LV:Bir");
+    CHECK(lyrics::cachedTranslation(l, "track:prov", "en", lyrics::kTranslatorLingva).has_value());
+}
+
 int main(int argc, char** argv) {
     testenv::utf8Console();
     g_dir = testenv::tempDir() / (L"shadetube_translate_test_" + std::to_wstring(testenv::pid()));
@@ -319,6 +389,7 @@ int main(int argc, char** argv) {
     testLyrics();
     testCache();
     testLanguages();
+    testProviders();
     if (argc > 1 && std::string(argv[1]) == "live") testLive();
 
     fs::remove_all(g_dir, ec);

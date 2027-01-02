@@ -3120,7 +3120,6 @@
   "SponsorBlock topluluk verisiyle müzik videolarındaki konuşma, sponsor ve tanıtım bölümleri çalarken otomatik atlanır; indirilen şarkılarda da. Hangi videoyu dinlediğin sunucuya gönderilmez.": "播放时会根据 SponsorBlock 社区数据，自动跳过音乐视频中的对话、赞助和推广片段，已下载的歌曲也一样。服务器无法得知你在听哪个视频。",
   "Çevrimdışı dinleme ve senkron": "离线收听和同步",
   "Senkronize sözler indirilen şarkıyla birlikte saklanır: internet olmadan da görünür.": "同步歌词会随下载的歌曲一起保存：没有网络也能显示。",
-  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır.": "歌词中的「翻译」按钮会在每行下方显示该语言的翻译；如果歌词本身已是该语言，则不显示此按钮。歌词来源自带翻译时会优先使用，否则使用 Google 翻译。",
   "Karıştırma açıkken çalan listeye uyan önerilen şarkılar her 3-4 şarkıda bir araya karışır ve \"Önerilen\" işaretiyle görünür. Karıştır düğmesine ikinci kez basarak da açılır. Öneriler YouTube Music şarkı radyolarından, ListenBrainz'in benzer sanatçılarından ve yerel dosyalarından gelir.": "开启随机播放时，每隔 3–4 首歌曲会混入适合你正在播放的列表的推荐歌曲，并标记为「推荐」。再按一次随机播放按钮也可以开启此功能。推荐来自 YouTube Music 的歌曲电台、ListenBrainz 的相似艺人和你的本地文件。",
   "Spotify verilerini seç": "选择 Spotify 数据",
   "Spotify verileri (ZIP, JSON)": "Spotify 数据（ZIP、JSON）",
@@ -3217,5 +3216,17 @@
   "ÇALMA LİSTESİ · SPOTIFY": "播放列表 · SPOTIFY",
   "ÇALMA LİSTESİ · TÜM KAYNAKLAR": "播放列表 · 所有来源",
   "Önce Spotify hesabını bağla.": "请先连接你的 Spotify 账户。",
-  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "请先输入有效的 Spotify Client ID（32 个字符）。"
+  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "请先输入有效的 Spotify Client ID（32 个字符）。",
+  "DeepL API anahtarı": "DeepL API 密钥",
+  "Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir.": "Google Translate、MyMemory 和 Lingva 免费且无需密钥。DeepL（免费 API 密钥）和 LibreTranslate 可选使用你自己的密钥或服务器。",
+  "Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır).": "输入你的 LibreTranslate 服务器地址（留空则使用 https://libretranslate.com/translate）。",
+  "LibreTranslate API anahtarı": "LibreTranslate API 密钥",
+  "LibreTranslate adresi": "LibreTranslate 地址",
+  "açık kaynak": "开源",
+  "deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır.": "粘贴来自 deepl.com/your-account/keys 的密钥。免费版（:fx）会自动使用 api-free.deepl.com；密钥会加密保存在本机。",
+  "Çeviri servisi": "翻译服务",
+  "ücretsiz, anahtarsız": "免费，无需密钥",
+  "İsteğe bağlı": "可选",
+  "İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır.": "可选；如果服务器需要密钥，请在此粘贴。将加密保存在本机。",
+  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır.": "歌词中的“翻译”按钮会在每行下方显示该语言的译文（如果歌词已是该语言则隐藏）。优先使用来源自带的翻译，否则使用所选的翻译服务。"
 }

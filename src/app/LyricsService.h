@@ -64,6 +64,13 @@ void onLyricsChoiceChanged(Lifetime::Ref owner, std::function<void(const std::st
 std::string lyricsTranslationTarget();
 // A target language's native name (lyrics::targetLanguages()); the code itself when it isn't listed.
 std::wstring lyricsTranslationLanguageName(const std::string& code);
+// The selected machine translator id ("google" | "deepl" | "mymemory" | "lingva" | "libretranslate"). UI thread.
+std::string lyricsTranslationProvider();
+// Display name of a translation provider id.
+std::wstring lyricsTranslationProviderName(const std::string& id);
+// Encrypted API key stored in <appData>/translators.dat for "deepl" or "libretranslate". UI thread.
+std::string translatorApiKey(const std::string& provider);
+void setTranslatorApiKey(const std::string& provider, const std::string& key);
 
 // A lyrics view's translation (Now Playing, the full-screen view). setLyrics() finds out off the UI thread whether the
 // lyrics are in another language than the target (a cached translation, the source's word, else Windows' offline
@@ -84,8 +91,8 @@ public:
 
     void setLyrics(const lyrics::Lyrics& l, const std::string& trackKey);
     void clear();
-    // Catches up with the setting or the target language changed elsewhere (the other view, Ayarlar). Cheap; the views
-    // call it as they paint. Runs onChange when anything changed.
+    // Catches up with the setting, target language, or provider changed elsewhere (the other view, Ayarlar). Cheap; the
+    // views call it as they paint. Runs onChange when anything changed.
     void sync();
     void toggle();                    // the "Çeviri" button: flips Settings::lyricsTranslate (both views)
 
@@ -102,7 +109,7 @@ private:
     void changed();
     Lifetime life_;
     std::shared_ptr<const lyrics::Lyrics> lyrics_;
-    std::string key_, target_;
+    std::string key_, target_, provider_;
     bool on_ = false;                 // the setting as last applied
     State state_ = State::None;
     lyrics::Translation result_;
