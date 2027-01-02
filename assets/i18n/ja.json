@@ -2932,7 +2932,6 @@
   "SponsorBlock topluluk verisiyle müzik videolarındaki konuşma, sponsor ve tanıtım bölümleri çalarken otomatik atlanır; indirilen şarkılarda da. Hangi videoyu dinlediğin sunucuya gönderilmez.": "SponsorBlockのコミュニティデータを使い、ミュージックビデオ内のトーク・スポンサー・宣伝部分を再生中に自動でスキップします。ダウンロードした曲でも同様です。どの動画を聴いているかはサーバーに送信されません。",
   "Çevrimdışı dinleme ve senkron": "オフライン再生と同期",
   "Senkronize sözler indirilen şarkıyla birlikte saklanır: internet olmadan da görünür.": "同期歌詞はダウンロードした曲と一緒に保存され、インターネットがなくても表示されます。",
-  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır.": "歌詞の「翻訳」ボタンで、各行の下にこの言語への翻訳を表示します。歌詞がすでにこの言語の場合、ボタンは表示されません。歌詞の提供元に独自の翻訳があればそれを、なければ Google 翻訳を使います。",
   "Karıştırma açıkken çalan listeye uyan önerilen şarkılar her 3-4 şarkıda bir araya karışır ve \"Önerilen\" işaretiyle görünür. Karıştır düğmesine ikinci kez basarak da açılır. Öneriler YouTube Music şarkı radyolarından, ListenBrainz'in benzer sanatçılarından ve yerel dosyalarından gelir.": "シャッフル中、再生中のリストに合うおすすめ曲が 3〜4 曲ごとに入り、「おすすめ」と表示されます。シャッフルボタンをもう一度押してもオンになります。おすすめは YouTube Music のソングラジオ、ListenBrainz の似たアーティスト、ローカルファイルから選ばれます。",
   "Spotify verilerini seç": "Spotifyのデータを選択",
   "Spotify verileri (ZIP, JSON)": "Spotifyのデータ（ZIP、JSON）",
@@ -3013,5 +3012,17 @@
   "ÇALMA LİSTESİ · SPOTIFY": "プレイリスト · SPOTIFY",
   "ÇALMA LİSTESİ · TÜM KAYNAKLAR": "プレイリスト · すべてのソース",
   "Önce Spotify hesabını bağla.": "先に Spotify アカウントを接続してください。",
-  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "先に有効な Spotify Client ID（32文字）を入力してください。"
+  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "先に有効な Spotify Client ID（32文字）を入力してください。",
+  "DeepL API anahtarı": "DeepL API キー",
+  "Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir.": "Google Translate、MyMemory、Lingva は無料でキー不要です。DeepL（無料 API キー）と LibreTranslate は任意のキーやサーバーで利用できます。",
+  "Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır).": "LibreTranslate サーバーの URL を入力してください（空欄の場合は https://libretranslate.com/translate を使用）。",
+  "LibreTranslate API anahtarı": "LibreTranslate API キー",
+  "LibreTranslate adresi": "LibreTranslate URL",
+  "açık kaynak": "オープンソース",
+  "deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır.": "deepl.com/your-account/keys のキーを貼り付けてください。無料プラン（:fx）は自動で api-free.deepl.com を使用し、キーは暗号化して保存されます。",
+  "Çeviri servisi": "翻訳サービス",
+  "ücretsiz, anahtarsız": "無料・キー不要",
+  "İsteğe bağlı": "任意",
+  "İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır.": "任意。サーバーがキーを必要とする場合に貼り付けてください。暗号化して保存されます。",
+  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır.": "歌詞の「翻訳」ボタンは各行の下にこの言語での翻訳を表示します（すでにその言語の場合は非表示）。ソース固有の翻訳があればそれを使用し、なければ選択中の翻訳サービスを使用します。"
 }

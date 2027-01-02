@@ -3259,7 +3259,6 @@
   "SponsorBlock topluluk verisiyle müzik videolarındaki konuşma, sponsor ve tanıtım bölümleri çalarken otomatik atlanır; indirilen şarkılarda da. Hangi videoyu dinlediğin sunucuya gönderilmez.": "Mit Community-Daten von SponsorBlock werden Sprechpassagen, Sponsoring und Eigenwerbung in Musikvideos beim Abspielen automatisch übersprungen, auch bei heruntergeladenen Songs. Welches Video du hörst, wird nicht an den Server gesendet.",
   "Çevrimdışı dinleme ve senkron": "Offline hören und Synchronisierung",
   "Senkronize sözler indirilen şarkıyla birlikte saklanır: internet olmadan da görünür.": "Synchronisierte Songtexte werden mit dem heruntergeladenen Song gespeichert: Sie erscheinen auch ohne Internet.",
-  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır.": "Die Schaltfläche „Übersetzung“ im Songtext zeigt unter jeder Zeile ihre Übersetzung in diese Sprache; ist der Text bereits in dieser Sprache, erscheint sie nicht. Die eigene Übersetzung der Songtext-Quelle wird verwendet, wenn es eine gibt, sonst Google Übersetzer.",
   "Karıştırma açıkken çalan listeye uyan önerilen şarkılar her 3-4 şarkıda bir araya karışır ve \"Önerilen\" işaretiyle görünür. Karıştır düğmesine ikinci kez basarak da açılır. Öneriler YouTube Music şarkı radyolarından, ListenBrainz'in benzer sanatçılarından ve yerel dosyalarından gelir.": "Bei aktiver Zufallswiedergabe werden alle 3–4 Songs empfohlene Titel eingestreut, die zur laufenden Liste passen, markiert mit „Empfohlen“. Ein zweiter Druck auf die Zufallstaste schaltet es ebenfalls ein. Die Empfehlungen stammen aus den Song-Radios von YouTube Music, den ähnlichen Künstlern von ListenBrainz und deinen lokalen Dateien.",
   "Spotify verilerini seç": "Spotify-Daten auswählen",
   "Spotify verileri (ZIP, JSON)": "Spotify-Daten (ZIP, JSON)",
@@ -3364,5 +3363,17 @@
   "ÇALMA LİSTESİ · SPOTIFY": "PLAYLIST · SPOTIFY",
   "ÇALMA LİSTESİ · TÜM KAYNAKLAR": "PLAYLIST · ALLE QUELLEN",
   "Önce Spotify hesabını bağla.": "Verbinde zuerst dein Spotify-Konto.",
-  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Gib zuerst eine gültige Spotify Client ID (32 Zeichen) ein."
+  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Gib zuerst eine gültige Spotify Client ID (32 Zeichen) ein.",
+  "DeepL API anahtarı": "DeepL-API-Schlüssel",
+  "Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir.": "Google Translate, MyMemory und Lingva sind kostenlos und benötigen keinen Schlüssel. DeepL (kostenloser API-Schlüssel) und LibreTranslate können optional mit eigenem Schlüssel oder Server genutzt werden.",
+  "Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır).": "Gib die Adresse deines LibreTranslate-Servers ein (leer = https://libretranslate.com/translate).",
+  "LibreTranslate API anahtarı": "LibreTranslate-API-Schlüssel",
+  "LibreTranslate adresi": "LibreTranslate-URL",
+  "açık kaynak": "Open Source",
+  "deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır.": "Füge deinen Schlüssel von deepl.com/your-account/keys ein. Kostenlose Schlüssel (:fx) nutzen automatisch api-free.deepl.com; der Schlüssel wird verschlüsselt gespeichert.",
+  "Çeviri servisi": "Übersetzungsdienst",
+  "ücretsiz, anahtarsız": "kostenlos, ohne Schlüssel",
+  "İsteğe bağlı": "Optional",
+  "İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır.": "Optional; hier einfügen, falls dein Server einen Schlüssel verlangt. Wird verschlüsselt gespeichert.",
+  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır.": "Die Übersetzen-Schaltfläche in den Liedtexten zeigt jede Zeile darunter in dieser Sprache an; ausgeblendet, wenn der Text bereits in dieser Sprache ist. Nutzt eigene Übersetzungen der Quelle, sonst den gewählten Dienst."
 }

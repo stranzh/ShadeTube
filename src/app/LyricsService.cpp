@@ -4,9 +4,12 @@
 #include "app/InternetRadio.h"
 #include "app/LyricsFullscreen.h"
 #include "app/Shell.h"
+#include "core/Async.h"
 #include "core/I18n.h"
 #include "core/Log.h"
+#include "core/Paths.h"
 #include "core/SafeFile.h"
+#include "core/Secret.h"
 #include "core/Settings.h"
 #include "core/Utf.h"
 #include "lyrics/WordSources.h"
@@ -14,10 +17,14 @@
 #include "ui/Anim.h"
 #include "ui/Window.h"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <unordered_map>
 
 namespace st::app {
 
@@ -174,8 +181,63 @@ void onLyricsChoiceChanged(Lifetime::Ref owner, std::function<void(const std::st
 
 namespace {
 
-// The machine translator behind the lyrics translation: another lyrics::Translator plugs in here.
-std::unique_ptr<lyrics::Translator> makeTranslator() { return std::make_unique<lyrics::GoogleTranslator>(); }
+std::filesystem::path translatorKeysFile() { return paths::appData() / L"translators.dat"; }
+
+struct TranslatorKeys {
+    bool loaded = false;
+    std::unordered_map<std::string, std::string> keys;
+};
+
+TranslatorKeys& g_translatorKeys() {
+    static TranslatorKeys s;
+    if (!s.loaded) {
+        s.loaded = true;
+        std::ifstream f(translatorKeysFile(), std::ios::binary);
+        if (f) {
+            const std::string blob((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+            if (auto plain = secret::unprotect(blob)) {
+                const nlohmann::json j = nlohmann::json::parse(*plain, nullptr, false);
+                if (j.is_object()) {
+                    for (const auto& [k, v] : j.items())
+                        if (v.is_string() && !v.get<std::string>().empty()) s.keys[k] = v.get<std::string>();
+                }
+            } else {
+                ST_LOG_WARN("lyrics", "could not decrypt translators.dat");
+            }
+        }
+    }
+    return s;
+}
+
+void saveTranslatorKeys() {
+    const auto& keys = g_translatorKeys().keys;
+    if (keys.empty()) {
+        std::error_code ec;
+        std::filesystem::remove(translatorKeysFile(), ec);
+        return;
+    }
+    nlohmann::json j = nlohmann::json::object();
+    for (const auto& [k, v] : keys)
+        if (!v.empty()) j[k] = v;
+    const std::string plain = j.dump();
+    auto sealed = secret::protect(plain, L"ShadeTube lyrics translator API keys");
+    if (!sealed) {
+        ST_LOG_WARN("lyrics", "could not seal translator API keys");
+        return;
+    }
+    const uint64_t ticket = safefile::ticket();
+    background(Priority::Low, [blob = std::move(*sealed), ticket] { safefile::write(translatorKeysFile(), blob, {.ticket = ticket}); });
+}
+
+std::unique_ptr<lyrics::Translator> makeTranslator(const std::string& provider, const std::string& apiKey,
+                                                   const std::string& libreUrl) {
+    if (provider == lyrics::kTranslatorDeepL) return std::make_unique<lyrics::DeepLTranslator>(apiKey);
+    if (provider == lyrics::kTranslatorMyMemory) return std::make_unique<lyrics::MyMemoryTranslator>();
+    if (provider == lyrics::kTranslatorLingva) return std::make_unique<lyrics::LingvaTranslator>();
+    if (provider == lyrics::kTranslatorLibreTranslate)
+        return std::make_unique<lyrics::LibreTranslateTranslator>(libreUrl, apiKey);
+    return std::make_unique<lyrics::GoogleTranslator>();
+}
 
 bool anyTranslatable(const lyrics::Lyrics& l) {
     return !l.instrumental &&
@@ -197,6 +259,43 @@ std::wstring lyricsTranslationLanguageName(const std::string& code) {
     return toWide(code);
 }
 
+std::string lyricsTranslationProvider() {
+    const std::string& p = Settings::get().lyricsTranslateProvider;
+    if (p == lyrics::kTranslatorDeepL || p == lyrics::kTranslatorMyMemory || p == lyrics::kTranslatorLingva ||
+        p == lyrics::kTranslatorLibreTranslate)
+        return p;
+    return lyrics::kTranslatorGoogle;
+}
+
+std::wstring lyricsTranslationProviderName(const std::string& id) {
+    if (id == lyrics::kTranslatorDeepL) return L"DeepL";
+    if (id == lyrics::kTranslatorMyMemory) return L"MyMemory";
+    if (id == lyrics::kTranslatorLingva) return L"Lingva Translate";
+    if (id == lyrics::kTranslatorLibreTranslate) return L"LibreTranslate";
+    return L"Google Translate";
+}
+
+std::string translatorApiKey(const std::string& provider) {
+    const auto& keys = g_translatorKeys().keys;
+    const auto it = keys.find(provider);
+    return it == keys.end() ? std::string{} : it->second;
+}
+
+void setTranslatorApiKey(const std::string& provider, const std::string& key) {
+    std::string trimmed = key;
+    while (!trimmed.empty() && (trimmed.front() == ' ' || trimmed.front() == '\t' || trimmed.front() == '\r' || trimmed.front() == '\n'))
+        trimmed.erase(trimmed.begin());
+    while (!trimmed.empty() && (trimmed.back() == ' ' || trimmed.back() == '\t' || trimmed.back() == '\r' || trimmed.back() == '\n'))
+        trimmed.pop_back();
+    auto& keys = g_translatorKeys().keys;
+    const auto it = keys.find(provider);
+    const std::string prev = it == keys.end() ? std::string{} : it->second;
+    if (prev == trimmed) return;
+    if (trimmed.empty()) keys.erase(provider);
+    else keys[provider] = std::move(trimmed);
+    saveTranslatorKeys();
+}
+
 bool LyricsTranslation::on() const { return Settings::get().lyricsTranslate; }
 
 const std::string& LyricsTranslation::line(size_t i) const {
@@ -212,6 +311,7 @@ void LyricsTranslation::clear() {
     life_.renew();
     lyrics_.reset();
     key_.clear();
+    provider_.clear();
     result_ = {};
     state_ = State::None;
     on_ = on();
@@ -223,6 +323,7 @@ void LyricsTranslation::setLyrics(const lyrics::Lyrics& l, const std::string& tr
     lyrics_ = std::make_shared<const lyrics::Lyrics>(l);   // the workers' copy
     key_ = trackKey;
     target_ = lyricsTranslationTarget();
+    provider_ = lyricsTranslationProvider();
     on_ = on();
     if (!anyTranslatable(l)) {
         state_ = State::None;
@@ -237,9 +338,9 @@ void LyricsTranslation::setLyrics(const lyrics::Lyrics& l, const std::string& tr
         std::optional<lyrics::Translation> ready;
     };
     async(Priority::Normal, life_.ref(),
-          [l = lyrics_, key = key_, target = target_] {
+          [l = lyrics_, key = key_, target = target_, provider = provider_] {
               Found f;
-              if (auto cached = lyrics::cachedTranslation(*l, key, target)) {
+              if (auto cached = lyrics::cachedTranslation(*l, key, target, provider)) {
                   f.offer = !cached->sameLanguage;
                   if (f.offer) f.ready = std::move(cached);
                   return f;
@@ -263,9 +364,12 @@ void LyricsTranslation::start() {
     if (!lyrics_) return;
     state_ = State::Loading;
     changed();
+    const std::string provider = provider_.empty() ? lyricsTranslationProvider() : provider_;
+    const std::string apiKey = translatorApiKey(provider);
+    const std::string libreUrl = Settings::get().libreTranslateUrl;
     async(Priority::Normal, life_.ref(),
-          [l = lyrics_, key = key_, target = target_] {
-              const auto translator = makeTranslator();
+          [l = lyrics_, key = key_, target = target_, provider, apiKey, libreUrl] {
+              const auto translator = makeTranslator(provider, apiKey, libreUrl);
               return lyrics::translate(*l, key, target, *translator);
           },
           [this](Result<std::optional<lyrics::Translation>> r) {
@@ -283,7 +387,8 @@ void LyricsTranslation::start() {
 
 void LyricsTranslation::sync() {
     if (!lyrics_) return;
-    if (lyricsTranslationTarget() != target_) {   // another language picked in Ayarlar: start over
+    // Another language or provider picked in Ayarlar: start over.
+    if (lyricsTranslationTarget() != target_ || lyricsTranslationProvider() != provider_) {
         const auto l = lyrics_;
         const std::string key = key_;
         setLyrics(*l, key);
@@ -315,6 +420,10 @@ std::wstring LyricsTranslation::note() const {
     case State::Ready: {
         std::wstring s = toUpperTr(tr(L"Çeviri")) + L" · " + toUpperTr(lyricsTranslationLanguageName(result_.target));
         if (result_.provider == lyrics::kTranslatorGoogle) s += L" · GOOGLE";
+        else if (result_.provider == lyrics::kTranslatorDeepL) s += L" · DEEPL";
+        else if (result_.provider == lyrics::kTranslatorMyMemory) s += L" · MYMEMORY";
+        else if (result_.provider == lyrics::kTranslatorLingva) s += L" · LINGVA";
+        else if (result_.provider == lyrics::kTranslatorLibreTranslate) s += L" · LIBRETRANSLATE";
         return s;
     }
     default: return {};

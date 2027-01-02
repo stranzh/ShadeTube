@@ -3259,7 +3259,6 @@
   "SponsorBlock topluluk verisiyle müzik videolarındaki konuşma, sponsor ve tanıtım bölümleri çalarken otomatik atlanır; indirilen şarkılarda da. Hangi videoyu dinlediğin sunucuya gönderilmez.": "Talk, sponsor and promo segments in music videos are skipped automatically during playback, in downloaded songs too, using SponsorBlock community data. The server never learns which video you're listening to.",
   "Çevrimdışı dinleme ve senkron": "Offline listening and sync",
   "Senkronize sözler indirilen şarkıyla birlikte saklanır: internet olmadan da görünür.": "Synced lyrics are kept with the downloaded song, so they show even without internet.",
-  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır.": "The Translation button in the lyrics shows each line's translation into this language below it; it's hidden when the lyrics already are in this language. The lyrics source's own translation is used when it has one, otherwise Google Translate.",
   "Karıştırma açıkken çalan listeye uyan önerilen şarkılar her 3-4 şarkıda bir araya karışır ve \"Önerilen\" işaretiyle görünür. Karıştır düğmesine ikinci kez basarak da açılır. Öneriler YouTube Music şarkı radyolarından, ListenBrainz'in benzer sanatçılarından ve yerel dosyalarından gelir.": "While shuffle is on, recommended songs that fit the list you're playing are mixed in every 3–4 songs and marked \"Recommended\". Pressing the shuffle button a second time turns it on too. Recommendations come from YouTube Music's song radios, ListenBrainz's similar artists and your local files.",
   "Spotify verilerini seç": "Choose your Spotify data",
   "Spotify verileri (ZIP, JSON)": "Spotify data (ZIP, JSON)",
@@ -3364,5 +3363,17 @@
   "ÇALMA LİSTESİ · SPOTIFY": "PLAYLIST · SPOTIFY",
   "ÇALMA LİSTESİ · TÜM KAYNAKLAR": "PLAYLIST · ALL SOURCES",
   "Önce Spotify hesabını bağla.": "Connect your Spotify account first.",
-  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Enter a valid Spotify Client ID (32 characters) first."
+  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Enter a valid Spotify Client ID (32 characters) first.",
+  "DeepL API anahtarı": "DeepL API key",
+  "Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir.": "Google Translate, MyMemory, and Lingva are free and require no key. DeepL (free API key) and LibreTranslate can optionally be used with your own key or server.",
+  "Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır).": "Enter the URL of your LibreTranslate server (defaults to https://libretranslate.com/translate if empty).",
+  "LibreTranslate API anahtarı": "LibreTranslate API key",
+  "LibreTranslate adresi": "LibreTranslate URL",
+  "açık kaynak": "open source",
+  "deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır.": "Paste your key from deepl.com/your-account/keys. Free-tier keys (:fx) automatically use api-free.deepl.com; the key is stored encrypted on this computer.",
+  "Çeviri servisi": "Translation provider",
+  "ücretsiz, anahtarsız": "free, no key",
+  "İsteğe bağlı": "Optional",
+  "İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır.": "Optional; paste it here if your server requires a key. Stored encrypted on this computer.",
+  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır.": "The Translate button in lyrics shows each line's translation in this language underneath; hidden when the lyrics are already in it. Uses the source's own translation when available, otherwise the selected translation provider."
 }

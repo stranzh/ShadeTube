@@ -2932,7 +2932,6 @@
   "SponsorBlock topluluk verisiyle müzik videolarındaki konuşma, sponsor ve tanıtım bölümleri çalarken otomatik atlanır; indirilen şarkılarda da. Hangi videoyu dinlediğin sunucuya gönderilmez.": "Dengan data komunitas SponsorBlock, bagian obrolan, sponsor, dan promosi di video musik dilewati otomatis saat diputar, termasuk di lagu yang diunduh. Video yang kamu dengarkan tidak dikirim ke server.",
   "Çevrimdışı dinleme ve senkron": "Mendengarkan offline dan sinkronisasi",
   "Senkronize sözler indirilen şarkıyla birlikte saklanır: internet olmadan da görünür.": "Lirik tersinkron disimpan bersama lagu yang diunduh: tetap tampil meski tanpa internet.",
-  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa Google Çeviri kullanılır.": "Tombol Terjemahan pada lirik menampilkan terjemahan setiap baris ke bahasa ini di bawahnya; tombol tidak muncul jika lirik sudah dalam bahasa ini. Terjemahan dari sumber lirik itu sendiri dipakai jika ada, jika tidak Google Terjemahan.",
   "Karıştırma açıkken çalan listeye uyan önerilen şarkılar her 3-4 şarkıda bir araya karışır ve \"Önerilen\" işaretiyle görünür. Karıştır düğmesine ikinci kez basarak da açılır. Öneriler YouTube Music şarkı radyolarından, ListenBrainz'in benzer sanatçılarından ve yerel dosyalarından gelir.": "Saat acak aktif, lagu rekomendasi yang cocok dengan daftar yang diputar diselipkan setiap 3–4 lagu dan ditandai \"Rekomendasi\". Menekan tombol acak untuk kedua kalinya juga menyalakannya. Rekomendasi berasal dari radio lagu YouTube Music, artis serupa dari ListenBrainz, dan file lokalmu.",
   "Spotify verilerini seç": "Pilih data Spotify",
   "Spotify verileri (ZIP, JSON)": "Data Spotify (ZIP, JSON)",
@@ -3013,5 +3012,17 @@
   "ÇALMA LİSTESİ · SPOTIFY": "DAFTAR PUTAR · SPOTIFY",
   "ÇALMA LİSTESİ · TÜM KAYNAKLAR": "DAFTAR PUTAR · SEMUA SUMBER",
   "Önce Spotify hesabını bağla.": "Hubungkan akun Spotify Anda terlebih dahulu.",
-  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Masukkan Spotify Client ID yang valid (32 karakter) terlebih dahulu."
+  "Önce geçerli bir Spotify Client ID (32 karakter) gir.": "Masukkan Spotify Client ID yang valid (32 karakter) terlebih dahulu.",
+  "DeepL API anahtarı": "Kunci API DeepL",
+  "Google Translate, MyMemory ve Lingva ücretsizdir ve anahtar gerektirmez. DeepL (ücretsiz API anahtarı) ve LibreTranslate isteğe bağlı olarak kendi anahtarınla veya sunucunla kullanılabilir.": "Google Translate, MyMemory, dan Lingva gratis tanpa kunci. DeepL (kunci API gratis) dan LibreTranslate dapat digunakan secara opsional dengan kunci atau server Anda sendiri.",
+  "Kendi LibreTranslate sunucunun adresini gir (boş bırakılırsa https://libretranslate.com/translate kullanılır).": "Masukkan URL server LibreTranslate Anda (bawaan https://libretranslate.com/translate jika kosong).",
+  "LibreTranslate API anahtarı": "Kunci API LibreTranslate",
+  "LibreTranslate adresi": "URL LibreTranslate",
+  "açık kaynak": "sumber terbuka",
+  "deepl.com/your-account/keys adresindeki anahtarı yapıştır. Ücretsiz plan (:fx) otomatik olarak api-free.deepl.com kullanır; anahtar bu bilgisayarda şifrelenerek saklanır.": "Tempel kunci dari deepl.com/your-account/keys. Paket gratis (:fx) otomatis menggunakan api-free.deepl.com; kunci disimpan terenkripsi di komputer ini.",
+  "Çeviri servisi": "Layanan terjemahan",
+  "ücretsiz, anahtarsız": "gratis, tanpa kunci",
+  "İsteğe bağlı": "Opsional",
+  "İsteğe bağlı; sunucun anahtar istiyorsa buraya yapıştır. Bu bilgisayarda şifrelenerek saklanır.": "Opsional; tempel di sini jika server Anda memerlukan kunci. Disimpan terenkripsi di komputer ini.",
+  "Şarkı sözlerindeki Çeviri düğmesi her satırın bu dildeki çevirisini altında gösterir; sözler zaten bu dildeyse düğme görünmez. Sözlerin kaynağının kendi çevirisi varsa o, yoksa seçili çeviri servisi kullanılır.": "Tombol Terjemahkan di lirik menampilkan terjemahan tiap baris dalam bahasa ini di bawahnya; disembunyikan jika lirik sudah berbahasa tersebut. Menggunakan terjemahan bawaan sumber jika tersedia, atau layanan yang dipilih."
 }
