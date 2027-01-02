@@ -159,6 +159,7 @@ struct AppContext {
     std::function<void()> applyQuality;         // Settings::quality changed: Max's signed-in manifests on / off (App)
     std::function<void()> restartApp;           // quit and start again (UI language change)
     std::function<void()> quitApp;              // "Çıkış" (App::quit): updater / installer relaunch
+    std::function<void()> flushState;           // non-destructive save (update handoff, Android backgrounding)
     std::function<void()> toggleLyricsFullscreen;   // full-screen / karaoke lyrics view (set by the lyrics feature)
     std::function<void(int ms)> lyricsOffsetBy;     // shift the current track's lyrics timing (+ later, - earlier)
 

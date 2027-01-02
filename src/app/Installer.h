@@ -91,6 +91,8 @@ bool deleteAfterExit(const std::vector<std::filesystem::path>& paths);
 // Starts `"exe" args` once this process has exited: after main() returned, so the single-instance mutex is free
 // (install -> "--installed", update -> "--updated").
 void launchAfterExit(const std::filesystem::path& exe, std::wstring args);
+// Runs a pending launchAfterExit() immediately (once, clearing it); safe to call before forced exit.
+void runPendingLaunch();
 // Starts `"exe" args` now, detached from this process (and its job object when allowed), in the exe's folder. From an
 // elevated process (a setup started "as administrator") the app is started through Explorer instead, so it runs
 // with the user's normal rights. False when it could not be started.

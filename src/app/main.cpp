@@ -85,11 +85,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             CloseHandle(old);
         }
     }
-    auto& settings = st::Settings::get();
-    settings.load();
-    st::i18n::init(settings.language);   // UI language is fixed for the process (Ayarlar: applies after a restart)
     // `ShadeTube.exe --uninstall [--quiet]`: Windows "Yüklü uygulamalar" > Kaldır. Before the single-instance check, no app UI.
-    if (st::app::installer::uninstallRequested()) return st::app::installer::runUninstallCommand();
+    if (st::app::installer::uninstallRequested()) {
+        auto& settings = st::Settings::get();
+        settings.load();
+        st::i18n::init(settings.language);
+        return st::app::installer::runUninstallCommand();
+    }
 
     // Single instance (dev flags excepted): bring the running instance back instead. The window class and the mutex
     // come from installer::instanceClass() / instanceMutex(): tests give a sandboxed pair of instances their own.
@@ -129,7 +131,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             return 0;
         }
         running = false;
-        settings.load();   // what the exited instance saved on its way out
     }
     if (running && options.autostart) {   // Windows' sign-in start while ShadeTube already runs: nothing to do
         if (mutex) CloseHandle(mutex);
@@ -154,7 +155,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             const DWORD w = WaitForSingleObject(mutex, 100);
             if (w == WAIT_OBJECT_0 || w == WAIT_ABANDONED) {
                 running = false;
-                settings.load();   // what the exited instance saved on its way out
                 break;
             }
             if ((other = liveWindow()) != nullptr) break;
@@ -178,6 +178,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         if (mutex) CloseHandle(mutex);
         return 0;
     }
+
+    auto& settings = st::Settings::get();
+    settings.load();
+    st::i18n::init(settings.language);   // UI language is fixed for the process (Ayarlar: applies after a restart)
 
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     st::log::init();
@@ -232,6 +236,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             ReleaseMutex(mutex);
             CloseHandle(mutex);
         }
+        st::app::installer::runPendingLaunch();
         TerminateProcess(GetCurrentProcess(), static_cast<UINT>(code));
     }
     // Join the workers before the device goes: a queued image decode still uses the WIC factory.

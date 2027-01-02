@@ -119,6 +119,7 @@ private:
     void postCommand(winshell::Command c);  // runCommand() outside the current window message
     void applyTheme();           // live theme switch: palette, accent, every window, tray menus
     void persist();              // flush everything to disk (exit / Windows session end)
+    void flushState();           // non-destructive save (update handoff, Android backgrounding)
     void reportDamagedFiles();   // core/SafeFile found a damaged user file: one toast (housekeeping)
 
     LaunchOptions options_;

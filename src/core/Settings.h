@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace st {
@@ -233,12 +234,19 @@ struct Settings {
     // The old corner styles as a "Köşe yuvarlaklığı" value: sharp 0, round 8, anything else (default) 2.
     static int cornerRadiusFromStyle(const std::string& style);
     void load();
-    void save() const;
+    bool save() const;
+    // Portable JSON backup of user settings (excludes machine-specific window geometry / audio endpoints / transient
+    // update state, and never includes encrypted .dat credentials or API keys).
+    std::string exportJson() const;
+    // Imports settings from a JSON backup or raw settings.json object (or {"settings": {...}} wrapper).
+    // Preserves machine-specific local state, validates & clamps values, and marks dirty on success.
+    // On failure leaves *this untouched and sets error ("not_json" | "not_settings") when non-null.
+    bool importJson(std::string_view jsonText, std::string* error = nullptr);
     void markDirty();
     bool consumeDirty();
 
 private:
-    bool dirty_ = false;
+    mutable bool dirty_ = false;
 };
 
 } // namespace st

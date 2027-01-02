@@ -200,6 +200,7 @@ App::App(LaunchOptions options) : options_(std::move(options)) {
     c.applyTheme = [this] { applyTheme(); };
     c.restartApp = [this] { restart(); };
     c.quitApp = [this] { quit(); };
+    c.flushState = [this] { flushState(); };
 
     // Scrobbling (Last.fm / ListenBrainz) + Discord Rich Presence. Created before showShell(): restoreSession()
     // notifies the player there, which already syncs Discord; SettingsPage may also be the start route.
@@ -694,6 +695,7 @@ App::~App() {
     c.applyTheme = nullptr;
     c.restartApp = nullptr;
     c.quitApp = nullptr;
+    c.flushState = nullptr;
     gfx::ImageCache::get().onLoaded = nullptr;
 #ifdef _WIN32
     if (mini_) winshell::clearWindowIdentity(mini_->hwnd());
@@ -1617,6 +1619,16 @@ void App::persist() {
     if (matcher_) matcher_->flush();
     if (audioCache_) audioCache_->flush();
     for (auto& hook : ctx().persistHooks) hook();
+    Settings::get().save();
+}
+
+void App::flushState() {
+    if (mini_ && options_.screenshotAfterMs <= 0) mini_->savePosition();
+    if (player_) player_->saveSession();
+    ctx().library.saveIfDirty(/*now=*/true);
+    ctx().downloads.saveIfDirty(/*now=*/true);
+    if (matcher_) matcher_->flush();
+    if (audioCache_ && audioCache_->dirty()) audioCache_->flush();
     Settings::get().save();
 }
 

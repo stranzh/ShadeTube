@@ -73,6 +73,12 @@ void protect(const fs::path& file) {
     r.protectedFiles.insert(keyOf(file));
 }
 
+void unprotect(const fs::path& file) {
+    auto& r = registry();
+    std::lock_guard lock(r.m);
+    r.protectedFiles.erase(keyOf(file));
+}
+
 std::string nameOf(const fs::path& file) { return toUtf8(file.filename().wstring()); }
 
 enum class Got { Missing, Read, Locked };
@@ -356,6 +362,7 @@ ReadResult read(const fs::path& file, const std::function<bool(const std::string
     case Got::Read: break;
     }
     if (usable(text)) {
+        unprotect(file);
         r.data = std::move(text);
         r.from = From::Main;
         return r;
