@@ -1027,11 +1027,14 @@ void showTrackMenu(const std::vector<Track>& picked, gfx::Point windowPos, const
             items.push_back({liked ? tr(L"Beğenilenlerden kaldır") : tr(L"Beğenilen Şarkılar'a ekle"),
                              liked ? "heart-filled" : "heart", hint, [track] { ctx().library.toggleLiked(track); }});
         }
-        if (!track.album.id.empty())
-            items.push_back({tr(L"Albüme git"), "album", L"", [track] { ctx().router->navigate({RouteKind::Album, track.album.id}); }});
-        if (!track.artists.empty() && !track.artists[0].id.empty())
-            items.push_back({tr(L"Sanatçıya git"), "artist", L"",
-                             [track] { ctx().router->navigate({RouteKind::Artist, track.artists[0].id}); }});
+        const std::string primaryArtist = track.artists.empty() ? std::string{} : track.artists[0].name;
+        if (const std::string aid = source::albumRouteId(track.album, primaryArtist); !aid.empty())
+            items.push_back({tr(L"Albüme git"), "album", L"", [aid] { ctx().router->navigate({RouteKind::Album, aid}); }});
+        if (!track.artists.empty()) {
+            if (const std::string rid = source::artistRouteId(track.artists[0]); !rid.empty())
+                items.push_back({tr(L"Sanatçıya git"), "artist", L"",
+                                 [rid] { ctx().router->navigate({RouteKind::Artist, rid}); }});
+        }
         // The song radio: YouTube videos / YouTube Music songs (a local file / MusicBrainz recording has no seed).
         if (radioAvailable() && ytm::isTrackId(track.id) && !radioSeed(track.id).empty())
             items.push_back({tr(L"Şarkı radyosu"), "wifi", L"", [track] { startRadio(track.id, toWide(track.name)); }});

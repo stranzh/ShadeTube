@@ -1134,6 +1134,18 @@ private:
                       });
                       return;
                   }
+                  if (r->artist.name.empty()) {
+                      if (const std::string q = source::nameQuery(id_); !q.empty() && ctx().router) {
+                          ctx().router->navigate({RouteKind::Search, q}, true);
+                          return;
+                      }
+                      showError(tr(L"İçerik bulunamadı. Silinmiş ya da gizli olabilir."), {});
+                      return;
+                  }
+                  if (!r->artist.id.empty() && r->artist.id != id_) {
+                      id_ = r->artist.id;
+                      if (ctx().router) ctx().router->retarget({RouteKind::Artist, id_});
+                  }
                   build(*r);
               });
     }

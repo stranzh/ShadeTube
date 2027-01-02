@@ -339,10 +339,18 @@ private:
                   }
                   // Nothing at all: an old "spotify:album:" id (no catalog answers for it), or the catalog lost it.
                   if (r->name.empty() && r->tracks.empty()) {
+                      if (const std::string q = source::nameQuery(id_); !q.empty() && ctx().router) {
+                          ctx().router->navigate({RouteKind::Search, q}, true);
+                          return;
+                      }
                       showError(tr(L"İçerik bulunamadı. Silinmiş ya da gizli olabilir."), {});
                       return;
                   }
                   album_ = *r;
+                  if (!album_.id.empty() && album_.id != id_) {
+                      id_ = album_.id;
+                      if (ctx().router) ctx().router->retarget({RouteKind::Album, id_});
+                  }
                   Meta m;
                   const std::string& pt = album_.primaryType;
                   m.label = pt == "Single" ? toUpperTr(tr(L"Tekli")) : pt == "EP" ? L"EP" : toUpperTr(tr(L"Albüm"));
@@ -351,7 +359,7 @@ private:
                   if (!album_.label.empty()) m.label += L" · " + toUpperTr(toWide(album_.label));
                   m.title = toWide(album_.name);
                   for (size_t i = 0; i < album_.artists.size(); ++i) m.owner += (i ? L", " : L"") + toWide(album_.artists[i].name);
-                  if (!album_.artists.empty()) m.ownerArtistId = album_.artists[0].id;
+                  if (!album_.artists.empty()) m.ownerArtistId = source::artistRouteId(album_.artists[0]);
                   m.images = album_.images;
                   m.total = static_cast<int>(album_.tracks.size());
                   build(m);

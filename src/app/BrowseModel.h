@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace st::app::browse {
@@ -92,6 +93,10 @@ std::optional<catalog::Album> newestRelease(const catalog::ArtistPage& page, con
 // catalog or import still appear on the artist page.
 std::vector<catalog::Track> artistLikedTracks(const catalog::Artist& artist,
                                               const std::vector<catalog::Track>& liked);
+// Trims ASCII whitespace and strips a trailing case-insensitive " - Topic" suffix when a non-empty prefix remains.
+std::string cleanArtistQuery(std::string_view name);
+// Indices into `candidates` ranked by match quality against `query` (descending score, preserving search order on ties).
+std::vector<size_t> rankArtistMatches(const std::string& query, const std::vector<catalog::Artist>& candidates);
 // A MusicBrainz id (an UUID: 8-4-4-4-12 hex digits). Other catalogs' ids (spotify:..., ...) are not.
 bool isMbid(const std::string& id);
 // "Single" / "SINGLE" -> "Single" etc.: the catalog kinds of a release whatever the source's casing ("" -> "Album").

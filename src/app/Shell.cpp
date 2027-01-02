@@ -1438,7 +1438,9 @@ bool PlayerBar::onMouseDown(const ui::MouseEvent& e) {
         if (artRect_.contains(p)) ctx().toggleNowPlaying(true);
         else if (radio::isStationId(t->id)) ctx().router->navigate({RouteKind::Radio});
         else if (catalog::isPodcastId(t->id)) openEpisodeShow(*t);
-        else if (!t->album.id.empty()) ctx().router->navigate({RouteKind::Album, t->album.id});
+        else if (const std::string aid = source::albumRouteId(t->album, t->artists.empty() ? std::string{} : t->artists[0].name);
+                 !aid.empty())
+            ctx().router->navigate({RouteKind::Album, aid});
         return true;
     }
     if (e.button == ui::MouseButton::Right && infoRect_.contains(p)) {

@@ -539,14 +539,15 @@ void NowPlayingView::syncTrackText() {
         if (i) s += L", ";
         const auto from = static_cast<uint32_t>(s.size());
         s += toWide(t->artists[i].name);
-        if (const std::string id = t->artists[i].id; !id.empty())
+        if (const std::string id = source::artistRouteId(t->artists[i]); !id.empty())
             subLinks_.push_back({from, static_cast<uint32_t>(s.size()) - from, [id] { ctx().router->navigate({RouteKind::Artist, id}); }});
     }
     if (!t->album.name.empty()) {
         if (!s.empty()) s += L" · ";
         const auto from = static_cast<uint32_t>(s.size());
         s += toWide(t->album.name);
-        if (const std::string id = t->album.id; !id.empty())
+        const std::string primaryArtist = t->artists.empty() ? std::string{} : t->artists[0].name;
+        if (const std::string id = source::albumRouteId(t->album, primaryArtist); !id.empty())
             subLinks_.push_back({from, static_cast<uint32_t>(s.size()) - from, [id] { ctx().router->navigate({RouteKind::Album, id}); }});
     }
     sub_.setText(s);
@@ -1665,8 +1666,7 @@ float NowPlayingView::paintAboutSong(Canvas& c, float x, float y, float w) {
             ui::paintSkeleton(c, this, {tx, ty + 4, tw * 0.45f, 10}, gfx::radii().badge);
             ty += 22;
         }
-        if (!t->album.id.empty()) {
-            const std::string id = t->album.id;
+        if (const std::string id = source::albumRouteId(t->album, t->artists.empty() ? std::string{} : t->artists[0].name); !id.empty()) {
             paintLink(c, tr(L"Albüme git"), tx, ty + 2, [id] { ctx().router->navigate({RouteKind::Album, id}); });
             ty += 24;
         }
@@ -1701,8 +1701,7 @@ float NowPlayingView::paintAboutSong(Canvas& c, float x, float y, float w) {
             ui::paintSkeleton(c, this, {tx, ty + 4, tw * 0.35f, 10}, gfx::radii().badge);
             ty += 22;
         }
-        if (!t->artists[0].id.empty()) {
-            const std::string id = t->artists[0].id;
+        if (const std::string id = source::artistRouteId(t->artists[0]); !id.empty()) {
             paintLink(c, tr(L"Sanatçıya git"), tx, ty + 2, [id] { ctx().router->navigate({RouteKind::Artist, id}); });
             ty += 24;
         }
@@ -2155,7 +2154,9 @@ void NowPlayingView::openTitle() {
     if (!t) return;
     if (radio::isStationId(t->id)) ctx().router->navigate({RouteKind::Radio});
     else if (catalog::isPodcastId(t->id)) openEpisodeShow(*t);
-    else if (!t->album.id.empty()) ctx().router->navigate({RouteKind::Album, t->album.id});
+    else if (const std::string aid = source::albumRouteId(t->album, t->artists.empty() ? std::string{} : t->artists[0].name);
+             !aid.empty())
+        ctx().router->navigate({RouteKind::Album, aid});
 }
 
 void NowPlayingView::leaveTo(const std::function<void()>& go) {

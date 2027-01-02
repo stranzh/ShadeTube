@@ -12,6 +12,7 @@
 #include "app/LyricsFullscreen.h"
 #include "app/SmartShuffle.h"
 #include "app/Snooze.h"
+#include "app/Source.h"
 #include "app/Router.h"
 #include "app/Together.h"
 #include "audio/KeyNotation.h"
@@ -1441,7 +1442,7 @@ TrackTable::Hit TrackTable::hitAt(int i, gfx::Point p) {
     const RowMetrics m = rowMetrics();
     const float x0 = cl.title + (opts_.showArt ? m.art + m.artGap : 0);
     auto& tx = rowText(i);
-    if (!tx.artist.empty()) {
+    if (!tx.artist.empty() && !t.artists.empty() && source::canOpenArtist(t.artists[0])) {
         const float w = std::min(cl.title + cl.titleW - x0, tx.artistW);
         if (Rect{x0, rr.y + m.artistY, w, m.artistH}.contains(p)) return Hit::Artist;
     }
@@ -1561,9 +1562,11 @@ bool TrackTable::onMouseDown(const ui::MouseEvent& e) {
         return true;
     }
     case Hit::Artist:
-        if (!t.artists.empty() && !t.artists[0].id.empty()) {
-            ctx().router->navigate({RouteKind::Artist, t.artists[0].id});
-            return true;
+        if (!t.artists.empty()) {
+            if (const std::string rid = source::artistRouteId(t.artists[0]); !rid.empty()) {
+                ctx().router->navigate({RouteKind::Artist, rid});
+                return true;
+            }
         }
         break;
     case Hit::Number:
